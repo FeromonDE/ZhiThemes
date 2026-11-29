@@ -812,7 +812,7 @@ std::vector<MonoObject *> focus_widgets() {
       list ? reinterpret_cast<MonoArray *>(field_object(list, "_items"))
            : nullptr;
   const int count = list ? field_int(list, "_size") : 0;
-  for (int i = 0; items && i < count; ++i) {
+  for (int i = 0; items && i < count && (uintptr_t)i < items->max_length; ++i) {
     MonoObject *m = mono_array_get(items, MonoObject *, i);
     MonoClass *mk = m ? mono_object_get_class(m) : nullptr;
     if (!mk || strcmp(mk->name, "FocusRenderManager") != 0 ||
@@ -824,7 +824,7 @@ std::vector<MonoObject *> focus_widgets() {
         dict ? reinterpret_cast<MonoArray *>(field_object(dict, "entries"))
              : nullptr;
     const int size = dict ? field_int(dict, "size") : 0;
-    for (int j = 0; entries && j < size; ++j) {
+    for (int j = 0; entries && j < size && (uintptr_t)j < entries->max_length; ++j) {
       /* Entry { TKey key; TValue value; }: two references */
       char *entry = mono_array_addr_with_size(entries, 16, (uintptr_t)j);
       MonoObject *w = nullptr;
@@ -1651,6 +1651,8 @@ std::mutex g_font_lock;
 
 /* Options menu > ZhiThemes > About: the native focus frame is drawn over
    everything the theme draws, so it goes while the QR code is shown */
+std::atomic<int> g_qr_focus_request{-1};
+
 void focus_hide_for_qr(bool on) {
   g_focus_hidden = on || g_theme_hides_focus ? 1 : 0;
   int n = 0;
@@ -2175,6 +2177,7 @@ std::vector<std::pair<std::string, std::string>> g_font_paths;
 
 std::string font_table() {
   static std::string cached;
+  std::lock_guard<std::mutex> lock(g_font_lock);
   if (!cached.empty())
     return cached;
   static const char *const subs[] = {"common/font", "common/font2", "common_ex/font",
@@ -2249,9 +2252,12 @@ std::string font_path(const std::string &name, const char *key) {
   if (name.empty())
     return std::string();
   font_table();
-  for (const auto &f : g_font_paths)
-    if (f.first == name)
-      return f.second;
+  {
+    std::lock_guard<std::mutex> lock(g_font_lock);
+    for (const auto &f : g_font_paths)
+      if (f.first == name)
+        return f.second;
+  }
   struct stat st;
   if (name.find('/') == std::string::npos &&
       stat((zt_theme_dir("fonts") + "/" + name).c_str(), &st) == 0 && st.st_size > 0)
@@ -2562,6 +2568,27 @@ std::string video_sizes_js() {
 /* a theme changed native parts (tokens, focus frame, font, avatar...) in
    this module: going to PS5 default has to put them back */
 bool g_native_themed = false;
+std::mutex g_native_theme_lock;
+std::string g_native_theme_script;
+bool g_native_theme_enabled = false;
+
+/* A Home bundle runs on its JS thread. Queue its settings by value: the
+   native focus widgets and style dictionaries belong to the UI thread. */
+void native_theme_tick() {
+  std::string script;
+  bool enabled;
+  {
+    std::lock_guard<std::mutex> lock(g_native_theme_lock);
+    script.swap(g_native_theme_script);
+    enabled = g_native_theme_enabled;
+  }
+  if (script.empty() || (!enabled && !g_native_themed))
+    return;
+  apply_focus_color(script);
+  apply_system_font(script);
+  zt_native_apply(script);
+  g_native_themed = enabled;
+}
 
 /*
  * Screen dump (theme field screenDump, Experimental): to see what another
@@ -2740,24 +2767,15 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {
     zt_log("js: ZhiThemes off (PS5 default): Home gets only the Options menu item");
   /* ZT_TEXT keeps only English and the PS5's language */
   const std::string lang = zt_lang_code();
-  const std::string script = zt_lang_filter(stock || diag_plain ? std::string(kThemeDefaultJs) : merged_script(), lang);
+  std::string script = zt_lang_filter(stock || diag_plain ? std::string(kThemeDefaultJs) : merged_script(), lang);
+  const bool home = strcmp(app, "home") == 0;
   /* the Home starts first: its theme decides the dump for the next bundles */
-  if (strcmp(app, "home") == 0) {
+  if (home) {
     /* the diagnostic build dumps always */
     const bool dump = ZT_DIAG || (!stock && zt_theme_number(script, "screenDump", 0) != 0);
     if (dump != g_screen_dump.load())
       zt_log("dump: screen dump %s (Dumps/%s)", dump ? "on" : "off", zt_fw_text().c_str());
     g_screen_dump = dump;
-  }
-  /* off and nothing changed yet: no native part is touched at all (the
-     factory values are 9.60 ones). Off after a theme: the factory values
-     put back what that theme changed */
-  if (strcmp(app, "home") == 0 && ((!stock && !diag_plain) || g_native_themed)) {
-    apply_focus_color(script);
-    apply_system_font(script);
-    /* avatar, panel tint, icon tint, token log */
-    zt_native_apply(script);
-    g_native_themed = !stock && !diag_plain;
   }
   if (script.empty()) {
     zt_log("js: %s missing or empty; %s left stock", zt_theme_file().c_str(), app);
@@ -2796,6 +2814,11 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {
                              (strcmp(app, "home") == 0 || strcmp(app, "hub") == 0 ? ascii_js(custom_tiles_js("custombg"))
                                                                                : std::string("[]")) + ";\n" +
                              ascii_js(script);
+  if (home) {
+    std::lock_guard<std::mutex> lock(g_native_theme_lock);
+    g_native_theme_script = std::move(script);
+    g_native_theme_enabled = !stock && !diag_plain;
+  }
   MonoDomain *domain = mono_domain_get();
   void *args[3] = {mono_string_new(domain, source.c_str()),
                    mono_string_new(domain, kScriptUrl), &g_eval_plain};
@@ -3968,7 +3991,7 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
     }
     /* About's QR code open / closed: "THEME-QRFOCUS <1|0>" */
     if (text.rfind("THEME-QRFOCUS ", 0) == 0) {
-      focus_hide_for_qr(text.size() > 14 && text[14] == '1');
+      g_qr_focus_request = text.size() > 14 && text[14] == '1' ? 1 : 0;
       return;
     }
     /* Options menu > ZhiThemes > Updates: "THEME-UPDATE <check|install|retry|dismiss|auto1|auto0>" */
@@ -4143,6 +4166,10 @@ void system_font_tick() {
 void theme_tick() {
   if (g_quit)
     return;
+  native_theme_tick();
+  const int qr_focus = g_qr_focus_request.exchange(-1);
+  if (qr_focus >= 0)
+    focus_hide_for_qr(qr_focus != 0);
   system_font_tick();
   tokens_refresh_tick();
   rename_tick();

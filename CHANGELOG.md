@@ -2,6 +2,11 @@
 
 Versions go up (0.1.x, 0.2.0…) until 1.0.0.
 
+## Build 457
+
+- Apply native focus and style changes on the ShellUI update thread when Home reloads, including after a user switch.
+- Validate the module list and Mono handle during startup and release temporary lookup allocations.
+
 ## Build 456
 
 - Open a SteamGridDB game by pasting its page link or `id:<game ID>` into the existing search field. Ignore older search responses after a new search starts.
