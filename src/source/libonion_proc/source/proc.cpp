@@ -117,36 +117,30 @@ void list_proc_modules(struct proc* proc)
 
 module_info_t* get_module_info(pid_t pid, const char* module_name)
 {
-    size_t capacity = 0;
-    if (syscall(SYS_dl_get_list, pid, NULL, 0, &capacity) != 0 || !capacity)
-        return NULL;
-    uintptr_t* handles = (uintptr_t*) calloc(capacity, sizeof(uintptr_t));
-    if (!handles)
-        return NULL;
-    size_t num_handles = capacity;
-    if (syscall(SYS_dl_get_list, pid, handles, capacity, &num_handles) != 0 || num_handles > capacity)
+    size_t num_handles = 0;
+    syscall(SYS_dl_get_list, pid, NULL, 0, &num_handles);
+    
+    if (num_handles)
     {
-        free(handles);
-        return NULL;
-    }
-    module_info_t* mod_info = (module_info_t*) malloc(sizeof(module_info_t));
-    if (!mod_info)
-    {
-        free(handles);
-        return NULL;
-    }
-    for (size_t i = 0; i < num_handles; ++i)
-    {
-        bzero(mod_info, sizeof(*mod_info));
-        if (syscall(SYS_dl_get_info_2, pid, 1, handles[i], mod_info) == 0 &&
-            !strncmp(mod_info->filename, module_name, sizeof(mod_info->filename)))
+        uintptr_t* handles = (uintptr_t*) calloc(num_handles, sizeof(uintptr_t));
+        syscall(SYS_dl_get_list, pid, handles, num_handles, &num_handles);
+
+        module_info_t* mod_info = (module_info_t*) malloc(sizeof(module_info_t));
+        
+        for (size_t i = 0; i < num_handles; ++i)
         {
-            free(handles);
-            return mod_info;
+            bzero(mod_info, sizeof(module_info_t));
+            syscall(SYS_dl_get_info_2, pid, 1, handles[i], mod_info);
+            if (!strcmp(mod_info->filename, module_name))
+            {
+                return mod_info;
+            }
         }
+        
+        free(handles);
+        free(mod_info);
     }
-    free(handles);
-    free(mod_info);
+
     return NULL;
 }
 
@@ -154,9 +148,7 @@ module_info_t* get_module_info(pid_t pid, const char* module_name)
 int get_module_handle(pid_t pid, const char* module_name)
 {
     module_info_t* mod_info = get_module_info(pid, module_name);
-    const int handle = mod_info ? mod_info->handle : 0;
-    free(mod_info);
-    return handle;
+    return mod_info ? mod_info->handle : 0; 
 }
 
 

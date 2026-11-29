@@ -346,11 +346,7 @@ bool resolve_native_symbols(pid_t pid) {
 // ---------------------------------------------------------------------------
 
 bool resolve_mono_symbols(pid_t pid) {
-  const int libmono = get_module_handle(pid, "libmonosgen-2.0.sprx");
-  if (libmono <= 0) {
-    zt_boot("mono library handle unavailable");
-    return false;
-  }
+  int libmono = get_module_handle(pid, "libmonosgen-2.0.sprx");
 
   KERNEL_DLSYM(libmono, mono_object_to_string);
   KERNEL_DLSYM(libmono, mono_get_root_domain);

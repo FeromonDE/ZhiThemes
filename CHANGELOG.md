@@ -2,6 +2,10 @@
 
 Versions go up (0.1.x, 0.2.0…) until 1.0.0.
 
+## Build 458
+
+- Restore the pre-457 Mono lookup at startup for compatibility with firmware 13.20.
+
 ## Build 457
 
 - Apply native focus and style changes on the ShellUI update thread when Home reloads, including after a user switch.
