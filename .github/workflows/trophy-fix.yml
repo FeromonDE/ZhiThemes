@@ -1,10 +1,13 @@
 name: ZhiThemes trophy fix
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-459]
 permissions:
   contents: read
 jobs:
   elf:
+    if: github.event_name == 'workflow_dispatch' || github.event.created
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
