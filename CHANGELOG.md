@@ -2,6 +2,10 @@
 
 Versions go up (0.1.x, 0.2.0…) until 1.0.0.
 
+## Build 459
+
+- Sample ShellUI power state on its update thread. Use the cached state for diagnostics and skip periodic Mono memory sampling during observed power transitions.
+
 ## Build 458
 
 - Restore the pre-457 Mono lookup at startup for compatibility with firmware 13.20.

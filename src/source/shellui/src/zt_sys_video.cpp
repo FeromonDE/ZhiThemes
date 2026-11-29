@@ -197,34 +197,7 @@ int focus_layer() {
   return v;
 }
 
-/* ---- power state (PowerManager.CurrentState: Normal 0, Reboot,
-   Shutdown, Suspend = rest mode). Not Normal: the video fades out and its
-   player is let go before the PS5 turns off or rests; back to Normal (on
-   waking up) it is made again like after a game */
-MonoClassField *g_power_field = nullptr;
-MonoVTable *g_power_vtable = nullptr;
-bool g_power_tried = false;
-int g_last_power = 0;
-
-int power_state() {
-  if (!g_power_tried) {
-    g_power_tried = true;
-    MonoImage *img = getDLLimage("Sce.Vsh.ShellUI.AppSystem.dll");
-    MonoClass *pm = img ? mono_class_from_name(img, "Sce.Vsh.ShellUI.AppSystem", "PowerManager") : nullptr;
-    g_power_field = pm ? mono_class_get_field_from_name(pm, "<CurrentState>k__BackingField") : nullptr;
-    g_power_vtable = g_power_field ? mono_class_vtable(mono_domain_get(), pm) : nullptr;
-    zt_log("sys video: power state field %d", g_power_vtable != nullptr);
-  }
-  if (!g_power_vtable)
-    return 0;
-  int32_t v = 0;
-  mono_field_static_get_value(g_power_vtable, g_power_field, &v);
-  if (v != g_last_power) {
-    zt_log("sys video: power state %d (0 normal, 1 reboot, 2 off, 3 rest)", v);
-    g_last_power = v;
-  }
-  return v;
-}
+std::atomic<int> g_power_state{0};
 
 /* ---- the stage, the view and the player (pinned handles) */
 uint32_t g_stage = 0, g_view = 0, g_player = 0;
@@ -591,17 +564,14 @@ void set_stage(MonoObject *panel, float opacity, bool keep_visible = false) {
 
 bool zt_mp4_size(const char *path, int *width, int *height) { return mp4_video_size(path, width, height); }
 
-/* the power state from the module thread (every 2 s), for the log: going to
-   rest mode / waking up / switching off. Its own lookup (the video's one
-   runs on the UI thread). */
-void zt_power_watch() {
+/* Only the ShellUI update thread reads the managed PowerManager. */
+void zt_power_sample() {
   static bool tried = false;
   static MonoClassField *field = nullptr;
   static MonoVTable *vtable = nullptr;
-  static int last = 0;
   if (!tried) {
     tried = true;
-    MonoImage *img = getDLLimage("Sce.Vsh.ShellUI.AppSystem.dll");
+    MonoImage *img = mono_field_static_get_value ? getDLLimage("Sce.Vsh.ShellUI.AppSystem.dll") : nullptr;
     MonoClass *pm = img ? mono_class_from_name(img, "Sce.Vsh.ShellUI.AppSystem", "PowerManager") : nullptr;
     field = pm ? mono_class_get_field_from_name(pm, "<CurrentState>k__BackingField") : nullptr;
     vtable = field ? mono_class_vtable(mono_domain_get(), pm) : nullptr;
@@ -612,6 +582,16 @@ void zt_power_watch() {
     return;
   int32_t v = 0;
   mono_field_static_get_value(vtable, field, &v);
+  g_power_state.store(v, std::memory_order_relaxed);
+}
+
+int zt_power_state() {
+  return g_power_state.load(std::memory_order_relaxed);
+}
+
+void zt_power_watch() {
+  static int last = 0;
+  const int v = zt_power_state();
   if (v == last)
     return;
   static const char *const kNames[] = {"normal (awake)", "restarting", "switching off", "rest mode"};
@@ -758,7 +738,7 @@ void zt_sys_video_tick() {
     zt_log("sys video: focus layer %d (ShellApp %d)", focus, g_focus_shell_app);
     g_last_focus = focus;
   }
-  const bool powering = power_state() != 0;
+  const bool powering = zt_power_state() != 0;
   const bool wanted = !powering && focus >= 0 && (shared ? focus != g_focus_game : focus == g_focus_shell_app) &&
                       !(focus == g_focus_shell_app && library_in_front());
   MonoObject *panel = stage();
@@ -838,6 +818,8 @@ void zt_sys_video_install(MonoImage *) {}
 void zt_sys_video_apply(const std::string &) {}
 void zt_sys_video_tick() {}
 void zt_sys_video_library_ping() {}
+void zt_power_sample() {}
+int zt_power_state() { return 0; }
 void zt_power_watch() {}
 
 #endif

@@ -1049,6 +1049,7 @@ void (*g_zt_render_orig)(MonoObject *) = nullptr;
 void ZT_OnRender_Hook(MonoObject *instance) {
   zt_stats_frame(); /* ShellUI fps for the debug panel */
   if (!theme_quitting()) {
+    zt_power_sample();
     shellui_poll_home_reload();
     theme_tick();
   }
@@ -1318,7 +1319,8 @@ int zhithemes_main(pid_t pid, uint64_t old_authid, const OrbisKernelSwVersion &s
     zt_log_home_watch(); /* a reload with no theme.js in the Home (stuck JS thread) */
     if (s % 60 == 0) {
       zt_log_usb_check();
-      zt_memory_log(pid, "minute");
+      if (zt_power_state() == 0)
+        zt_memory_log(pid, "minute");
     }
   }
   zt_memory_log(pid, "quit");

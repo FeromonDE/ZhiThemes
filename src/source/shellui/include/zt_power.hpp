@@ -16,6 +16,9 @@ void zt_power_resolve(int handle);
 void zt_power_action(const char *what);
 /* UI thread, every frame (theme_tick) */
 void zt_power_tick();
-/* module thread, every 2 s (zt_sys_video.cpp): an A line when the power
-   state changes (rest mode, waking up, restart, off) */
+/* Read PowerManager on the ShellUI update thread. */
+void zt_power_sample();
+/* Last state sampled by the update thread (0 = running). No Mono call. */
+int zt_power_state();
+/* Module thread: log transitions from the cached state. */
 void zt_power_watch();
