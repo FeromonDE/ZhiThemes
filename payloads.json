@@ -6,15 +6,15 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/461/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. FeromonDE build 461.",
-      "version": "0.1.1-alpha.461",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/462/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. FeromonDE build 462.",
+      "version": "0.1.1-alpha.462",
       "last_update": "2026-11-30",
       "category": "Customization",
-      "checksum": "b17d22e9452b492c1ac0b837ae7013346e1cd5fdf6f1b3106eea51774cbb299b",
+      "checksum": "47297c8327899f81bef4dd14987ac0d2181a8c937ae70bc0769e12adbcdbd613",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/acc64c7a31798a8e945ec2efb7c494983afa2abe/README.md",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/588c3bd5fb30ba5ec92f6af16da73193489ef47e/README.md",
       "source": "https://github.com/FeromonDE/ZhiThemes/tree/update/upstream-2026-11-23"
     }
   ]
