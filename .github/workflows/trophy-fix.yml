@@ -1,8 +1,6 @@
 name: ZhiThemes trophy fix
 on:
   workflow_dispatch:
-  push:
-    branches: [build/zhithemes-462]
 permissions:
   contents: read
 jobs:
