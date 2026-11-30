@@ -1,0 +1,21 @@
+{
+  "name": "FeromonDE",
+  "icons_url": "icons.json",
+  "payloads": [
+    {
+      "id": "zhithemes",
+      "name": "ZhiThemes",
+      "filename": "ZhiThemes.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/461/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. FeromonDE build 461.",
+      "version": "0.1.1-alpha.461",
+      "last_update": "2026-11-30",
+      "category": "Customization",
+      "checksum": "b17d22e9452b492c1ac0b837ae7013346e1cd5fdf6f1b3106eea51774cbb299b",
+      "author": "Zhi",
+      "icon_key": "zhithemes",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/acc64c7a31798a8e945ec2efb7c494983afa2abe/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/update/upstream-2026-11-23"
+    }
+  ]
+}
