@@ -26,12 +26,14 @@ try {
     assert.equal(result.errors, 0);
     assert.equal(result.hubMarginTop, 128);
     const hidePreview = fixture.tileSize !== 106 || fixture.rowOffsetY !== 0;
-    for (const { id, name, preview, open, back, left, previewHeader, openHeader, backHeader } of result.libraryLayout) {
+    for (const layout of result.libraryLayout) {
+      const { id, name, beforeSelection, preview, open, back, left, previewHeader, openHeader, backHeader } = layout;
       assert.deepEqual(open, { top: expectedTop, height: 1080 });
-      assert.equal(back.top, expectedTop);
-      assert.equal(back.opacity, hidePreview ? 0 : undefined);
-      assert.equal(preview.top, hidePreview ? 2000 : 7);
-      assert.equal(left.top, preview.top);
+      for (const closed of [beforeSelection, preview, back, left]) {
+        assert.equal(closed.top, open.top, 'the focus layer stays in place before the first open and after back');
+        assert.equal(closed.height, open.height);
+        assert.equal(closed.opacity, hidePreview ? 0 : undefined);
+      }
       assert.equal(previewHeader, null);
       assert.equal(backHeader, null);
       assert.equal(openHeader.props.pointerEvents, 'none');
@@ -45,4 +47,4 @@ try {
 } finally {
   fs.rmSync(temp, { force: true, recursive: true });
 }
-console.log('Game and App Library layout passed: stock, moved, resized, vertical, exit, and localized header.');
+console.log('Game and App Library layout passed: stable focus geometry, hidden previews, and localized headers.');

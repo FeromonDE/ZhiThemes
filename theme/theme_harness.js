@@ -192,6 +192,8 @@ const modules = {
         const name = space === 'game' ? 'Библиотека игр' : 'Библиотека приложений';
         j.jsx('Strand', { selectedItem: id, keyExtractor: item => item.id, renderItem: () => null,
           data: [{ id, experienceName: name, iconPath: { uri: '/assets/' + id + '.png' }, hubUri: 'pslibraryhub:main?space=' + space }] });
+        globalThis.__theme.selectedId = 'PPSA00001';
+        const beforeSelection = renderLibrary(space, false);
         globalThis.__theme.selectedId = id;
         const preview = renderLibrary(space, false);
         const previewHeader = readHeader();
@@ -201,7 +203,7 @@ const modules = {
         const backHeader = readHeader();
         globalThis.__theme.selectedId = 'PPSA00001';
         const left = renderLibrary(space, false);
-        return { id, name, preview, open, back, left, previewHeader, openHeader, backHeader };
+        return { id, name, beforeSelection, preview, open, back, left, previewHeader, openHeader, backHeader };
       });
       globalThis.__theme.selectedId = previousId;
     }

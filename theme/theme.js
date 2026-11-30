@@ -12051,47 +12051,13 @@
     if (!lib || !focused) return;
     libraryHeaderPage(u, !!props.isHubFocused);
     libraryVideo(!!props.isHubFocused);
-    T.libOpened = T.libOpened || {};
-    if (props.isHubFocused) {
-      T.libOpened[u] = true;
-      alignLibraryPage(props);
-      return;
+    /* The Home moves focus into this page to open the library. Keep its
+       layout ready even before that focus change, and hide only the preview. */
+    alignLibraryPage(props);
+    if (!props.isHubFocused && (THEME.libraryHideGames || favEmptyNow())) {
+      props.style = [props.style, { opacity: 0 }];
+      if (!T.done['library games hidden']) done('library preview hidden without moving its focus layer');
     }
-    /* libraryHideGames: the page waits out of the screen until it opens
-       (its games showed under the row); always in an empty Favourites tab.
-       Once the library was open it is never moved while its tile is still
-       the selected one: moving that page (the selected tile's hub, the
-       row's way down) sent the focus straight back into the library, so O
-       never got back to the row. It goes out of the screen again when
-       another tile is selected (T.selectedId, the tabs' downCandidate). */
-    if (T.libOpened[u]) {
-      var selLib = isLibraryUrl(T.selectedId) || T.selectedId == null;
-      if (selLib) {
-        alignLibraryPage(props);
-        if (!T.libKept || T.libKept !== u) {
-          T.libKept = u;
-          if ((T.libBackLogs = (T.libBackLogs || 0) + 1) <= 6) log('library: back from ' + u.slice(0, 60) + ', page left in place while its tile is selected');
-        }
-        /* left in place but not seen (its games showed under the row):
-           opacity changes no layout, so the focus path stays the same */
-        if (THEME.libraryHideGames || favEmptyNow()) {
-          props.style = [props.style, { opacity: 0 }];
-          if (!T.done['library page see-through']) done('library page see-through while its tile is selected');
-        }
-        return;
-      }
-      T.libOpened[u] = false;
-      T.libKept = null;
-      log('library: another tile selected (' + T.selectedId + '), page hidden again');
-    }
-    if (THEME.libraryHideGames || favEmptyNow()) {
-      props.style = [props.style, { top: 2000 }];
-      if (!T.done['library games hidden']) done('library games hidden until opened');
-      return;
-    }
-    if (!(THEME.libraryPeekDown > 0)) return;
-    props.style = [props.style, { top: THEME.libraryPeekDown }];
-    if (!T.done['library page down']) done('library page down ' + THEME.libraryPeekDown);
   }
   function wrapJsx(fn) {
     if (typeof fn !== 'function' || fn.__theme) return fn;
