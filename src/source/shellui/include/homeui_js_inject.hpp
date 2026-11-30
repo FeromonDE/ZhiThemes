@@ -43,6 +43,8 @@ std::string theme_system_font(const char *sst_name);
 int theme_psm_names(int generation);
 /* the UI-thread tick */
 void theme_tick();
+/* Existing module thread, once a second. */
+void theme_watch_trophy_game();
 /* ZhiThemes: hooks that can be taken out again (theme_unload) */
 bool theme_hook(uint64_t address, void *destination, void **original);
 bool theme_quitting();

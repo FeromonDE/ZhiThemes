@@ -43,6 +43,7 @@ later version. See LICENSE and NOTICE.  */
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <sys/stat.h>
+#include <sys/syscall.h>
 #include <sys/sysctl.h>
 #include <sys/time.h>
 #include <sys/user.h>
@@ -1105,6 +1106,9 @@ bool roll_back() {
 } // namespace
 
 int main() {
+  /* Raw ELF uploads default to "payload.elf". */
+  (void)syscall(SYS_thr_set_name, -1, ZT_NAME ".elf");
+
   mkdir("/user/data", 0777);
   mkdir(kDir, 0777);
   /* logs/ is now Logs/ (the module moves what is left) */

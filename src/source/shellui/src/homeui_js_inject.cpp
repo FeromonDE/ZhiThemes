@@ -2872,6 +2872,15 @@ MonoObject *g_hub_executor = nullptr;
 uint32_t g_hub_executor_handle = 0;
 std::string g_hub_trophy_req;
 int g_home_trophy_user = -1; /* protected by g_name_lock */
+bool g_watch_trophy_game = false;
+int g_trophy_app = -1, g_observed_trophy_app = -1;
+std::string g_trophy_game;
+struct TrophyRefresh {
+  unsigned revision = 0;
+  bool received = false;
+};
+unsigned g_trophy_revision = 0;
+std::map<std::string, TrophyRefresh> g_trophy_refreshes;
 /* every game hub's executor by the JS thread it runs on (RunScript
    comes on that thread: eval_theme runs there). With two hubs (the Home's
    and another one) the request went to the last one registered from the
@@ -3047,6 +3056,38 @@ bool title_id(const char *n) {
     if (!isdigit((unsigned char)n[i]))
       return false;
   return true;
+}
+
+void watch_trophy_game() {
+  std::lock_guard<std::mutex> lock(g_name_lock);
+  if (!g_watch_trophy_game || g_home_trophy_user < 0 ||
+      !sceSystemServiceGetAppIdOfRunningBigApp || !sceSystemServiceGetAppTitleId)
+    return;
+  const int app = std::max(-1, sceSystemServiceGetAppIdOfRunningBigApp());
+  const int previous_observation = g_observed_trophy_app;
+  g_observed_trophy_app = app;
+  if (app == g_trophy_app)
+    return;
+  /* Confirm a change on two ticks. The game can stay running while the
+     Home or Control Center is in front. */
+  if (!g_trophy_game.empty()) {
+    if (app != previous_observation)
+      return;
+    const std::string key = "trophies-" + std::to_string(g_home_trophy_user) + "-" + g_trophy_game;
+    const unsigned revision = ++g_trophy_revision;
+    g_trophy_refreshes[key].revision = revision;
+    if (!g_hub_trophy_req.empty())
+      g_hub_trophy_req += ',';
+    g_hub_trophy_req += g_trophy_game + '@' + std::to_string(revision);
+    zt_log("js: trophies refresh after closing %s", g_trophy_game.c_str());
+    g_trophy_game.clear();
+  }
+  char title[256] = {};
+  if (app >= 0 && sceSystemServiceGetAppTitleId(app, title) != 0)
+    return; /* app metadata may still be loading */
+  g_trophy_app = app;
+  if ((strncmp(title, "PPSA", 4) == 0 || strncmp(title, "CUSA", 4) == 0) && title_id(title))
+    g_trophy_game = title;
 }
 
 /* "titleName" of a param.json: the one of "defaultLanguage" (the first one
@@ -3329,9 +3370,13 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
     std::lock_guard<std::mutex> lock(g_name_lock);
     g_sent_name.clear(); /* the new Home context has no name yet */
     g_sent_data.clear();
+    g_watch_trophy_game = false;
     if (user != g_home_trophy_user) {
       g_home_trophy_user = user;
       g_hub_trophy_req.clear();
+      g_trophy_app = g_observed_trophy_app = -1;
+      g_trophy_game.clear();
+      g_trophy_refreshes.clear();
       for (auto it = g_hub_data.begin(); it != g_hub_data.end();) {
         if (it->first.rfind("trophies-", 0) == 0 || it->first == "trophies")
           it = g_hub_data.erase(it);
@@ -3745,13 +3790,24 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       const size_t sp = text.find(' ', 11);
       if (sp != std::string::npos) {
         std::lock_guard<std::mutex> lock(g_name_lock);
-        const std::string key = text.substr(11, sp - 11);
+        std::string key = text.substr(11, sp - 11);
         if (key == "trophies")
           return;
         if (key.rfind("trophies-", 0) == 0) {
           const std::string prefix = "trophies-" + std::to_string(g_home_trophy_user) + "-";
-          if (g_home_trophy_user < 0 || key.size() != prefix.size() + 9 || key.rfind(prefix, 0) != 0)
+          const size_t base_size = prefix.size() + 9;
+          if (g_home_trophy_user < 0 || key.size() < base_size || key.rfind(prefix, 0) != 0)
             return;
+          const std::string suffix = key.substr(base_size);
+          key.resize(base_size);
+          auto refresh = g_trophy_refreshes.find(key);
+          if (!suffix.empty()) {
+            if (refresh == g_trophy_refreshes.end() || suffix != "@" + std::to_string(refresh->second.revision))
+              return;
+            refresh->second.received = true;
+          } else if (refresh != g_trophy_refreshes.end() && refresh->second.received) {
+            return; /* stock hub props can still contain the old progress */
+          }
         }
         g_hub_data[key] = text.substr(sp + 1);
       }
@@ -3918,7 +3974,11 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       deliver_hub_request(text.size() > 13 ? (unsigned)strtoul(text.c_str() + 13, nullptr, 10) : 0);
       return;
     }
-    if (text == "THEME-ASK") {
+    if (text == "THEME-ASK" || text == "THEME-ASK-TROPHIES") {
+      if (text == "THEME-ASK-TROPHIES" && home_executor_here()) {
+        std::lock_guard<std::mutex> lock(g_name_lock);
+        g_watch_trophy_game = true;
+      }
       deliver_hub_name();
       deliver_hub_data();
       return;
@@ -4075,6 +4135,11 @@ std::string zt_theme_text(const std::string &src, const char *key) {
 }
 
 std::string theme_script() { return merged_script(); }
+
+void theme_watch_trophy_game() {
+  if (!g_quit && zt_power_state() == 0)
+    watch_trophy_game();
+}
 
 namespace {
 /* the THEME values of a theme file, in their order */
@@ -4377,6 +4442,7 @@ std::string theme_script() { return std::string(); }
 std::string theme_games() { return "[]"; }
 std::string theme_system_font(const char *) { return std::string(); }
 void theme_tick() {}
+void theme_watch_trophy_game() {}
 bool theme_quitting() { return false; }
 long theme_idle_ms() { return -1; }
 void theme_status(int *hooks, int *doubles) { *hooks = *doubles = 0; }

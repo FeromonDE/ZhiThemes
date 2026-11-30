@@ -201,8 +201,10 @@ async function main(){
     await fetch({npTitleId:'PPSA02530'});
     assert.equal(n.calls.filter(c=>c[0]==='getTitleConfList').length,1,'reuse definitions, not earned counts');
     assert.equal(n.calls.filter(c=>c[0]==='getTitleRecord').length,2);
+    await fetch({npTitleId:'PPSA02530',refresh:true});
+    assert.equal(n.calls.filter(c=>c[0]==='getTitleConfList').length,2,'closing the game rechecks newly registered trophy sets');
     await fetch({npTitleId:'PPSA02530',userId:7});
-    assert.equal(n.calls.filter(c=>c[0]==='getTitleConfList').length,2,'catalog is scoped to user');
+    assert.equal(n.calls.filter(c=>c[0]==='getTitleConfList').length,3,'catalog is scoped to user');
     assert.equal(h.timers.size,0);
   }
   // Wrong platform, a similar name, and two PS5 sets must never select a

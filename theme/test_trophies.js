@@ -74,7 +74,7 @@ T.focusedId='PPSA02343';T.allGames={PPSA02343:{space:'media'}};delete T.trophyCa
 assert(api.displayedTrophies(null)===null,'known media app cannot acquire a fake game card');
 delete T.allGames;T.focusedId='PPSA00001';
 // Exercise the real request and queue code with controlled service replies.
-function makeHub(service, userId) {
+function makeHub(service, userId, fast = true) {
   const state = {done:{},require(){},hubContext:{queryParams:{titleId:'PPSA00001'}},
     trophyUser:userId,trophyFetcher:{fn:service,owner:null,perUser:userId!=null}};
   const global = {}, timers = new Map(), messages = [], logs = [], wire = new Map();
@@ -85,7 +85,7 @@ function makeHub(service, userId) {
   const methods = new Function('T','APP','THEME','log','setTimeout','clearTimeout',
     'setInterval','globalThis','fromLibrary','done','console',
     src.slice(first,last) + '\nreturn {requestTrophies,fetchTrophies,cachedTrophies,sendTrophyData,sendTrophies,observeTrophyFetch};'
-  )(state,'hub',{fakeTrophies:true},m=>logs.push(m),
+  )(state,'hub',{fakeTrophies:true,fakeTrophiesFast:fast},m=>logs.push(m),
     (fn,ms)=>{const id=++timerId;timers.set(id,{fn,ms});return id;},
     id=>timers.delete(id),()=>{},global,()=>false,()=>{},
     {log:line=>{const m=/^THEME-DATA (\S+) (.*)$/.exec(line);
@@ -206,6 +206,39 @@ shared.state.trophyGotFor='PPSA00001';
 shared.fetchTrophies('PPSA00001');
 assert(shared.messages.at(-1).id==='PPSA00001','revisiting a cached title resends its progress');
 assert(sharedCalls.length===2,'revisiting a cached title does not refetch');
+
+// A closed game's cached progress remains visible while reading the new record.
+// Turning off prefetch must still allow requests triggered by a game close.
+{
+  const updated=deferred(), calls=[];
+  const refresh=makeHub(args=>{
+    calls.push(args);
+    return calls.length===1?immediate(trophyData):updated;
+  },7,false);
+  refresh.fetchTrophies('PPSA00001');
+  refresh.global.__themeTrophyAsk('PPSA00001@1');
+  assert(calls.length===2 && calls[1].userId===7,'the closed game bypasses its cached record for the same profile');
+  assert(refresh.cachedTrophies('PPSA00001').p===24,'the previous value is available while refreshing');
+  updated.resolve({...trophyData,earnedTrophies:{gold:2},progress:30});
+  const fresh=refresh.wire.get('trophies-7-PPSA00001@1');
+  assert(fresh && JSON.parse(fresh).p===30,'updated progress is relayed with its refresh revision');
+  refresh.sendTrophies(trophyData,'summary');
+  assert(refresh.cachedTrophies('PPSA00001').p===30,'a stale stock summary cannot replace the refreshed record');
+}
+
+// A close during an older in-flight request starts a new read afterward.
+{
+  const old=deferred(), calls=[];
+  const refresh=makeHub(args=>{
+    calls.push(args.npTitleId);
+    return calls.length===1?old:immediate({...trophyData,progress:30});
+  });
+  refresh.global.__themeTrophyAsk('PPSA00001,PPSA00002');
+  refresh.global.__themeTrophyAsk('PPSA00001@2');
+  old.resolve(trophyData);
+  assert(calls.join(',')==='PPSA00001_00,PPSA00001_00,PPSA00002_00','fresh reads take priority over queued prefetch');
+  assert(refresh.cachedTrophies('PPSA00001').revision===2,'only the new request satisfies the refresh');
+}
 
 // Newly focused titles are processed before old prefetch work.
 const blocker=deferred(), order=[];

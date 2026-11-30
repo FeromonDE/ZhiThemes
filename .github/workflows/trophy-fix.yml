@@ -28,6 +28,7 @@ jobs:
           clang++-18 -std=c++11 -Isrc/third_party/cjson theme/test_title_names.cpp src/third_party/cjson/cJSON.cpp -o "$RUNNER_TEMP/test_title_names"
           "$RUNNER_TEMP/test_title_names"
           node --check theme/theme.js
+          node theme/test_controller_battery.js
           node theme/test_trophies.js
           node theme/test_trophies_offline.js
           node theme/test_trophy_screen.js
@@ -73,7 +74,7 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build460
+          name: ZhiThemes-build461
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256

@@ -4431,11 +4431,10 @@
   }
   function padPercent(f) {
     if (f && typeof f.level !== 'number' && typeof f.state === 'string' && /charged|full/i.test(f.state)) return 100;
-    if (!f || typeof f.level !== 'number' || f.level < 0) return null;
-    var v = f.level;
-    /* 0..10 steps (libScePad) or 0..100 */
-    if (v <= 10 && !/percent|pct/i.test(f.key || '')) v = v * 10;
-    return Math.max(0, Math.min(100, Math.round(v)));
+    /* The ShellUI peripheral API reports percent, including battery.value
+       below 10. Its units do not change at the low battery threshold. */
+    if (!f || typeof f.level !== 'number' || !isFinite(f.level) || f.level < 0 || f.level > 100) return null;
+    return Math.round(f.level);
   }
   function padRead(cb) {
     var m = padModule();
@@ -8968,7 +8967,7 @@
     };
   }
   if (APP === 'home' && (THEME.fakeTrophies || THEME.folders || THEME.folderMenu !== false || THEME.tileReflection > 0))
-    setInterval(function () { try { console.log('THEME-ASK'); } catch (e) {} },
+    setInterval(function () { try { console.log(THEME.fakeTrophies ? 'THEME-ASK-TROPHIES' : 'THEME-ASK'); } catch (e) {} },
                 THEME.fakeTrophies && THEME.fakeTrophiesFast !== false ? 120 : 250);
   var TROPHY_ICONS = ['trophy_grade1_platinum', 'trophy_grade2_gold', 'trophy_grade3_silver', 'trophy_grade4_bronze'];
   function HomeTrophies() {
@@ -10701,7 +10700,8 @@
     /* The native bridge keeps one value per key until the Home polls.
        A single "trophies" key lost all but the last prefetch reply. */
     var user = T.trophyUser == null ? '' : T.trophyUser + '-';
-    try { console.log('THEME-DATA trophies-' + user + msg.id + ' ' + text); } catch (e) {}
+    var revision = msg.revision ? '@' + msg.revision : '';
+    try { console.log('THEME-DATA trophies-' + user + msg.id + revision + ' ' + text); } catch (e) {}
   }
   function hubTitleId() {
     var q = T.hubContext && T.hubContext.queryParams;
@@ -10718,6 +10718,8 @@
     if (!t) return;
     var id = hubTitleId();
     if (!id) return;
+    var cached = cachedTrophies(id);
+    if (cached && cached.revision) return;
     T.trophyGotFor = id;
     var msg = { id: id, e: grades(t.earnedTrophies), d: grades(t.definedTrophies),
                 p: typeof t.progress === 'number' ? t.progress : null };
@@ -10953,7 +10955,7 @@
           log('trophies catalog ' + gameId + ': ' + matches[0].titleId + ' (' + platform + ')');
           return [matches[0].titleId];
         };
-        if (catalogCache && catalogCache.userId === userId && catalogCache.accountId === accountId &&
+        if (!args.refresh && catalogCache && catalogCache.userId === userId && catalogCache.accountId === accountId &&
             Date.now() - catalogCache.at < 20000) return select(catalogCache.rows);
         return call('getTitleConfList', { accessorId: accessor, accountId: accountId }).then(function (cursor) {
           if (cursor && typeof cursor.close === 'function') list = cursor;
@@ -11052,7 +11054,10 @@
     if (!found) return;
     T.trophyFetcher = found;
     log('trophies fetch provider: module ' + id + ' / ' + found.label);
-    var waiting = Object.keys(T.trophyFetchWait || {});
+    var revisions = T.trophyFetchWait || {};
+    var waiting = Object.keys(revisions).map(function (titleId) {
+      return titleId + (revisions[titleId] ? '@' + revisions[titleId] : '');
+    });
     T.trophyFetchWait = {};
     if (waiting.length) setTimeout(function () {
       if (typeof globalThis.__themeTrophyAsk === 'function')
@@ -11106,24 +11111,29 @@
     }
     return null;
   }
-  function waitForTrophyFetcher(id) {
-    (T.trophyFetchWait = T.trophyFetchWait || {})[id] = true;
+  function waitForTrophyFetcher(id, revision) {
+    var waiting = T.trophyFetchWait = T.trophyFetchWait || {};
+    waiting[id] = Math.max(waiting[id] || 0, revision || 0);
   }
   var NP_SUFFIXES = ['_00', ''];
   var TROPHY_FETCH_TIMEOUT = 3000;
   /* The native service can leave a promise pending (for example while
      offline). Share a request per title, bound each attempt, and always
      release its queue slot. Late replies belong to the expired attempt. */
-  function requestTrophies(titleId, after) {
+  function requestTrophies(titleId, after, revision) {
     if (T.trophyUser != null && T.trophyUser < 0) { if (after) after(null); return; }
     var cached = cachedTrophies(titleId);
-    if (cached) { if (after) after(cached); return; }
+    if (cached && (!revision || cached.revision >= revision)) { if (after) after(cached); return; }
     if (!titleId) { if (after) after(null); return; }
     var pending = T.trophyPending = T.trophyPending || {};
-    if (pending[titleId]) { if (after) pending[titleId].push(after); return; }
+    if (pending[titleId]) {
+      if (revision) pending[titleId].push(function () { requestTrophies(titleId, after, revision); });
+      else if (after) pending[titleId].push(after);
+      return;
+    }
     var provider = trophyFetcher();
     if (!provider) {
-      waitForTrophyFetcher(titleId);
+      waitForTrophyFetcher(titleId, revision);
       var waiting = 'trophies waiting for provider ' + titleId;
       if (!T.done[waiting]) { T.done[waiting] = true; log(waiting); }
       if (after) after(null);
@@ -11135,7 +11145,10 @@
       if (finished) return;
       finished = true;
       delete pending[titleId];
-      if (msg) (T.trophyCache = T.trophyCache || {})[titleId] = msg;
+      if (msg) {
+        if (revision) msg.revision = revision;
+        (T.trophyCache = T.trophyCache || {})[titleId] = msg;
+      }
       listeners.forEach(function (f) {
         try { f(msg); } catch (e) { log('trophies callback ' + titleId + ': ' + e); }
       });
@@ -11177,6 +11190,7 @@
                              TROPHY_FETCH_TIMEOUT);
       try {
         var args = { npTitleId: np };
+        if (revision) args.refresh = true;
         if (provider.perUser && T.trophyUser != null) args.userId = T.trophyUser;
         var p = provider.fn.call(provider.owner, args);
         if (p && typeof p.then === 'function') p.then(receive, function (err) {
@@ -11197,7 +11211,7 @@
     });
   }
   /* Requests from the Home also work while another hub page is visible. */
-  function trophiesFor(titleId, after) {
+  function trophiesFor(titleId, after, revision) {
     requestTrophies(titleId, function (msg) {
       try {
         if (msg) {
@@ -11205,7 +11219,7 @@
           sendTrophyData(msg, true);
         }
       } finally { if (after) after(); }
-    });
+    }, revision);
   }
   /* Older Homes (Haul, 6.02): no 2559 fetch and no 2558 hook, but the hub
      draws its own old trophy card and its parts get the numbers as props:
@@ -11235,28 +11249,36 @@
     sendTrophyData({ id: tid, e: [c.pt | 0, c.gl | 0, c.sl | 0, c.bz | 0], p: c.p });
     if (!T.done['trophies from the old card']) done('trophies from the old card (' + tid + ': ' + c.p + '%, ' + c.n + '/' + c.max + ')');
   }
-  if (APP === 'hub' && THEME.fakeTrophies && THEME.fakeTrophiesFast !== false) {
-    var trophyQueue = [], trophyBusy = '';
+  if (APP === 'hub' && THEME.fakeTrophies) {
+    var trophyQueue = [], trophyBusy = '', trophyRevisions = {};
     var trophyNext = function () {
       if (trophyBusy || !trophyQueue.length) return;
-      var id = trophyQueue.shift();
+      var next = trophyQueue.findIndex(function (id) { return !!trophyRevisions[id]; });
+      var id = trophyQueue.splice(Math.max(0, next), 1)[0];
+      var revision = trophyRevisions[id];
+      delete trophyRevisions[id];
       trophyBusy = id;
-      trophiesFor(id, function () { trophyBusy = ''; trophyNext(); });
+      trophiesFor(id, function () { trophyBusy = ''; trophyNext(); }, revision);
     };
     globalThis.__themeTrophyAsk = function (ids, games, files) {
       if (games || files) T.trophyNames = {};
       if (games) trophyGameNames(games);
       if (files) trophyGameNames(files);
       var wanted = [];
-      String(ids || '').split(',').forEach(function (id) {
-        id = id.trim();
-        if (/^[A-Z]{4}\d{5}$/.test(id) && id !== trophyBusy && wanted.indexOf(id) < 0) wanted.push(id);
+      String(ids || '').split(',').forEach(function (token) {
+        var match = /^([A-Z]{4}\d{5})(?:@(\d{1,10}))?$/.exec(token.trim());
+        if (!match) return;
+        var id = match[1], revision = Number(match[2] || 0);
+        if (revision) trophyRevisions[id] = Math.max(trophyRevisions[id] || 0, revision);
+        if ((revision || id !== trophyBusy) && wanted.indexOf(id) < 0) wanted.push(id);
       });
       /* A newly focused game goes ahead of old prefetch requests. */
       trophyQueue = wanted.concat(trophyQueue.filter(function (id) { return wanted.indexOf(id) < 0; }));
       trophyNext();
     };
-    setInterval(function () { try { console.log('THEME-HUBASK ' + (globalThis.__ztHubId || '')); } catch (e) {} }, 150);
+    if (!T.hubFocusAsking)
+      setInterval(function () { try { console.log('THEME-HUBASK ' + (globalThis.__ztHubId || '')); } catch (e) {} },
+                  THEME.fakeTrophiesFast === false ? 250 : 150);
   }
   /* the native video / picture behind the system apps (shared wallpaper
      or Settings' own sysBg) stays out of the Game / App Library and the
