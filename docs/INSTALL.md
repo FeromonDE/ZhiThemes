@@ -21,7 +21,7 @@ The first time, ZhiThemes creates `/data/ZhiThemes/` and starts **off** (*PS5 de
 
 ZhiThemes lives in memory. After a reboot the PS5 is stock again: send `ZhiThemes.elf` again (or add it to your autoload). Your theme and files stay in `/data/ZhiThemes/`.
 
-Rest mode keeps the theme: ShellUI does not restart, so the Home comes back as you left it. If ShellUI itself restarts (for example after a crash), ZhiThemes is still running in the background and loads the theme again on its own.
+If ShellUI stays running in rest mode, the theme stays loaded. If the system replaces ShellUI, ZhiThemes waits for the system to return to its working state and for the current ShellUI to become ready before loading the theme again. If the watcher cannot confirm a wake after a detected standby transition, it keeps waiting. You can send the ELF manually once the console and Home are awake.
 
 ## Fork updates
 
@@ -51,7 +51,7 @@ apply to upstream builds, not this fork.
 ## If something goes wrong
 
 - **Safe mode:** if ShellUI crashes twice within 3 minutes, ZhiThemes stops loading the theme and shows "Theme off (safe mode)". Send the payload again after fixing the theme.
-- **After a ShellUI restart** ZhiThemes waits 15 s before putting the theme in again (Logs tab → "Injection after a ShellUI restart", 5–120 s). Rest mode does not restart ShellUI: the theme stays in.
+- **After a ShellUI restart while awake**, ZhiThemes waits 15 s before loading the theme again (Logs tab → "Injection after a ShellUI restart", 5–120 s). If the restart happens during standby, this delay starts after the console returns to its working state.
 - **A theme that breaks the Home:** delete (or rename) `/data/ZhiThemes/Themes/<Name>/theme.json` (the name is in `active_theme.txt`) over FTP and send the payload again. `Default` is used if it exists, else ZhiThemes starts off (*PS5 default*); a copy of the previous theme is kept in `Themes/.backup/<Name>.json`.
 - **Report it:** see [LOGS.md](LOGS.md).
 

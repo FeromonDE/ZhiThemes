@@ -227,14 +227,15 @@ detach:
     if (pt_detach(proc->pid, 0) == 0)
     {
         attached = false;
+        LOG_DEBUG("[+] Detached [+]");
     }
     else
     {
         LOG_ERROR("[-] pt_detach failed pid=%d errno=%d", proc->pid, errno);
+        status = false;
     }
 
     LOG_DEBUG("[+] ELF injection finished! [+]");
-    LOG_DEBUG("[+] Detached [+]");
 exit:
     if (ptrace_authid_changed)
     {

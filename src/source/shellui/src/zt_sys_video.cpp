@@ -594,6 +594,19 @@ void zt_power_watch() {
   const int v = zt_power_state();
   if (v == last)
     return;
+#if defined(ZHITHEMES) && ZHITHEMES
+  if (v == 3) {
+    /* The old ShellUI can be terminated while the system is preparing
+       standby. Keep this marker visible to the external watcher. */
+    const int fd = open(ZT_WATCHER_REST, O_WRONLY | O_CREAT, 0666);
+    if (fd >= 0)
+      close(fd);
+    else
+      zt_logl('W', "power: cannot mark standby for the watcher");
+  } else if (v == 0) {
+    unlink(ZT_WATCHER_REST);
+  }
+#endif
   static const char *const kNames[] = {"normal (awake)", "restarting", "switching off", "rest mode"};
   zt_logl('A', "power: %s (state %d, was %d)", v >= 0 && v <= 3 ? kNames[v] : "?", v, last);
   last = v;

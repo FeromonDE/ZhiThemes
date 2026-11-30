@@ -711,6 +711,7 @@
   globalThis.__ztEvals = (globalThis.__ztEvals || 0) + 1;
   if (globalThis.__theme) return;
   var T = globalThis.__theme = { done: {}, doneN: {}, errors: 0, hooked: false, ctaStyles: [] };
+  if (typeof globalThis.__ztTrophyUser === 'number') T.trophyUser = globalThis.__ztTrophyUser;
   /* ZhiThemes off ("PS5 default" in Options > ZhiThemes, or a USB
      stick with ZhiThemes/no_theme): only the Home runs this file, with the
      factory values, and only adds Options menu > ZhiThemes (afterModule) */
@@ -8949,9 +8950,11 @@
         } catch (e) { log('installed games: bad data ' + e); }
         return;
       }
-      if (!THEME.fakeTrophies || (key !== 'trophies' && !/^trophies-[A-Z]{4}\d{5}$/.test(key))) return;
+      if (!THEME.fakeTrophies || (key !== 'trophies' && !/^trophies-(?:\d+-)?[A-Z]{4}\d{5}$/.test(key))) return;
       var v;
       try { v = JSON.parse(String(text)); } catch (e) { log('trophies: bad data ' + e); return; }
+      if (T.trophyUser != null && (T.trophyUser < 0 || !v || !v.id ||
+          key !== 'trophies-' + T.trophyUser + '-' + v.id)) return;
       if (v && v.id && trophyValue(v)) (T.trophyCache = T.trophyCache || {})[v.id] = v;
       else if (v && v.none && v.id && cachedTrophies(v.id)) v = cachedTrophies(v.id);
       /* only the focused game's are shown (a prefetched one waits in the cache) */
@@ -10688,15 +10691,17 @@
     o = o || {};
     return [o.platinum | 0, o.gold | 0, o.silver | 0, o.bronze | 0];
   }
-  function sendTrophyData(msg) {
+  function sendTrophyData(msg, replay) {
     if (!msg || !/^[A-Z]{4}\d{5}$/.test(String(msg.id || ''))) return;
+    if (T.trophyUser != null && T.trophyUser < 0) return;
     if (msg.none && cachedTrophies(msg.id)) msg = cachedTrophies(msg.id);
     var text = JSON.stringify(msg);
-    if (text === T.trophySent) return;
+    if (!replay && text === T.trophySent) return;
     T.trophySent = text;
     /* The native bridge keeps one value per key until the Home polls.
        A single "trophies" key lost all but the last prefetch reply. */
-    try { console.log('THEME-DATA trophies-' + msg.id + ' ' + text); } catch (e) {}
+    var user = T.trophyUser == null ? '' : T.trophyUser + '-';
+    try { console.log('THEME-DATA trophies-' + user + msg.id + ' ' + text); } catch (e) {}
   }
   function hubTitleId() {
     var q = T.hubContext && T.hubContext.queryParams;
@@ -11034,9 +11039,9 @@
           var account;
           try { account = T.require(1009).Account; } catch (e) {}
           var offline = trophyOfflineFetcher(native, user, account);
-          if (offline) return { fn: offline, owner: null, label: 'TrophyAccessor (offline)' };
+          if (offline) return { fn: offline, owner: null, label: 'TrophyAccessor (offline)', perUser: true };
         } catch (e) {}
-        return { fn: exp.fetchTitleData, owner: exp, label: 'fetchTitleData' };
+        return { fn: exp.fetchTitleData, owner: exp, label: 'fetchTitleData', perUser: true };
       }
     } catch (e) {}
     return null;
@@ -11110,6 +11115,7 @@
      offline). Share a request per title, bound each attempt, and always
      release its queue slot. Late replies belong to the expired attempt. */
   function requestTrophies(titleId, after) {
+    if (T.trophyUser != null && T.trophyUser < 0) { if (after) after(null); return; }
     var cached = cachedTrophies(titleId);
     if (cached) { if (after) after(cached); return; }
     if (!titleId) { if (after) after(null); return; }
@@ -11170,7 +11176,9 @@
       var timer = setTimeout(function () { fail('timeout after ' + TROPHY_FETCH_TIMEOUT + ' ms'); },
                              TROPHY_FETCH_TIMEOUT);
       try {
-        var p = provider.fn.call(provider.owner, { npTitleId: np });
+        var args = { npTitleId: np };
+        if (provider.perUser && T.trophyUser != null) args.userId = T.trophyUser;
+        var p = provider.fn.call(provider.owner, args);
         if (p && typeof p.then === 'function') p.then(receive, function (err) {
           fail('failed: ' + trophyErrorText(err));
         });
@@ -11194,7 +11202,7 @@
       try {
         if (msg) {
           log('trophies asked by the Home: ' + titleId);
-          sendTrophyData(msg);
+          sendTrophyData(msg, true);
         }
       } finally { if (after) after(); }
     });
@@ -12812,13 +12820,15 @@
     askTrophies([id]);
   }
   function askTrophies(ids) {
+    if (T.trophyUser != null && T.trophyUser < 0) return;
     var now = Date.now();
     ids = ids.filter(function (id) {
       if (!id || cachedTrophies(id) || now - (trophyAsked[id] || 0) < 20000) return false;
       trophyAsked[id] = now;
       return true;
     });
-    if (ids.length) try { console.log('THEME-TROPHY-ASK ' + ids.join(',')); } catch (e) {}
+    var user = T.trophyUser == null ? '' : T.trophyUser + ':';
+    if (ids.length) try { console.log('THEME-TROPHY-ASK ' + user + ids.join(',')); } catch (e) {}
   }
   /* Options menu of a game with backgrounds of its own: next background
      (n of N) and the game's own art, or "Use custom background" */

@@ -32,12 +32,14 @@ set(CMAKE_C_FLAGS_RELEASE "-Os -DNDEBUG")
 set(CMAKE_CXX_FLAGS_RELEASE "-Os -DNDEBUG")
 
 target_sources(${PROJECT_NAME} PRIVATE ${D_SRC}/main.cpp ${D_SRC}/embedded_module.c)
+target_sources(${PROJECT_NAME} PRIVATE "${PROJECT_ROOT}/daemon/source/daemon_power_state.cpp")
 set_source_files_properties(${D_SRC}/embedded_module.c PROPERTIES
 	OBJECT_DEPENDS "${ONIONHEN_OUT_BIN}/zt_shellui.elf")
 target_compile_definitions(${PROJECT_NAME} PRIVATE
 	ZHITHEMES_SHELLUI_ELF="${ONIONHEN_OUT_BIN}/zt_shellui.elf")
 onion_target_debug_define(${PROJECT_NAME})
 target_include_directories(${PROJECT_NAME} PRIVATE
+	"${PROJECT_ROOT}/daemon/include"
 	"${PROJECT_ROOT}/libonion_proc/include"
 	"${PROJECT_ROOT}/libonion_conflict/include"
 	"${PROJECT_ROOT}/libonion_platform/include"

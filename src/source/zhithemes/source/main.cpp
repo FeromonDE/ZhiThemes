@@ -54,6 +54,8 @@ later version. See LICENSE and NOTICE.  */
 #include <utility>
 
 #include "../../shellui/include/zt_brand.hpp"
+#include "../../shellui/include/zt_paths.hpp"
+#include "daemon_power_state.hpp"
 
 extern "C" {
 bool Inject_Toolbox(int pid, uint8_t *elf);
@@ -63,7 +65,7 @@ int sceKernelSendNotificationRequest(int, void *, size_t, int);
 
 namespace {
 
-constexpr const char *kDir = "/user/data/ZhiThemes";
+constexpr const char *kDir = ZT_STANDALONE_DIR;
 constexpr const char *kPidFile = "/user/data/ZhiThemes/watcher.pid";
 constexpr const char *kLog = "/user/data/ZhiThemes/Logs/zhithemes.log";
 constexpr int kPort = 4444;
@@ -344,6 +346,31 @@ bool still_the_watcher() {
   return in_file <= 0 || in_file == getpid();
 }
 
+bool wait_for_rest_transition(bool &waited) {
+  waited = false;
+  bool saw_standby = false;
+  for (;;) {
+    const auto state = daemon_power_state_get();
+    const bool sleeping = daemon_power_state_is_sleeping(state);
+    struct stat marker = {};
+    const bool marked = stat(ZT_WATCHER_REST, &marker) == 0;
+    saw_standby |= sleeping;
+    if (!sleeping && !marked && !waited)
+      return true;
+    if (state == DaemonPowerState::Working && (saw_standby || !marked)) {
+      unlink(ZT_WATCHER_REST);
+      logf("rest mode: system returned to WORKING; checking ShellUI readiness");
+      return true;
+    }
+    if (!waited)
+      logf("rest mode: waiting for WORKING before automatic injection");
+    waited = true;
+    sleep(1);
+    if (!still_the_watcher())
+      return false;
+  }
+}
+
 /* seconds to wait after a ShellUI restart (inject_delay, set in the
    editor's Logs tab; 15 when missing) */
 int inject_delay() {
@@ -530,7 +557,7 @@ bool sprx_loaded(pid_t pid, const char *name) {
    (kstuff patches ShellUI once they are in), then 10 s more. A ShellUI that
    is up is not kept waiting (same rule as AniketosHEN). False when that
    ShellUI is gone meanwhile. */
-bool wait_shellui_started(pid_t pid) {
+bool wait_shellui_started(pid_t pid, bool require_trophy_modules = false) {
   static const char *const kReady[] = {"libSceNpTrophy.sprx", "libSceNpTrophy2.sprx"};
   bool waited = false;
   for (const char *name : kReady) {
@@ -541,8 +568,11 @@ bool wait_shellui_started(pid_t pid) {
       waited = true;
       usleep(500 * 1000);
     }
-    if (i == 60)
+    if (i == 60) {
       logf("ShellUI pid %d: %s still missing after 30 s", pid, name);
+      if (require_trophy_modules)
+        return false;
+    }
   }
   if (waited) {
     logf("ShellUI pid %d was still starting; waiting 10 s more", pid);
@@ -673,6 +703,7 @@ int inject(pid_t shellui) {
   const bool ok = Inject_Toolbox((int)shellui, zt_shellui_elf_start);
   logf("inject into SceShellUI pid %d: %s (%lld ms)", shellui, ok ? "ok" : "FAILED",
        now_ms() - t0);
+  logf("ShellUI pid %d after injection: %s", shellui, shellui_threads(shellui).c_str());
   /* diagnostic build: is that ShellUI running, stuck or stopped afterwards */
   if (ZT_DIAG)
     watch_shellui(shellui, 20);
@@ -1134,6 +1165,9 @@ int main() {
            "Reboot without it, then send ZhiThemes again.");
     return 1;
   }
+  /* Explicit startup supersedes a previous standby marker. A running
+     module had its hooks removed before we reached this point. */
+  unlink(ZT_WATCHER_REST);
   const int loads = inject(shellui);
   if (!loads) {
     notify("ZhiThemes: injection failed");
@@ -1164,17 +1198,25 @@ int main() {
     notify("ZhiThemes DIAGNOSTIC build: everything goes to /data/ZhiThemes/Logs and Dumps.\n"
            "Use the normal ZhiThemes.elf for everyday use.");
 
-  /* ShellUI restarts (rest mode, crashes): inject again into the new one.
+  /* ShellUI restarts while awake: inject again into the new one.
      Safe mode: two restarts within 3 minutes look like the theme crashing
      ShellUI, so the watcher stops injecting (no crash loop) until a new
      ZhiThemes.elf is sent. */
   time_t last_restart = 0;
   time_t calm_since = time(nullptr); /* last start or ShellUI restart */
+  bool recovering_from_rest = false;
   for (;;) {
     sleep(3);
     if (!still_the_watcher()) {
       logf("watcher %d: a newer watcher took over, stopping", getpid());
       return 0;
+    }
+    bool resumed = false;
+    if (!wait_for_rest_transition(resumed))
+      return 0;
+    if (resumed) {
+      last_restart = 0;
+      recovering_from_rest = true;
     }
     /* an update the module could not start at once (too many loads into
        this ShellUI, or the loader did not answer): into the payload
@@ -1199,8 +1241,12 @@ int main() {
       }
     }
     const pid_t now = onion_find_pid("SceShellUI");
-    if (now <= 0 || now == shellui)
+    if (now <= 0)
       continue;
+    if (now == shellui) {
+      recovering_from_rest = false;
+      continue;
+    }
     logf("SceShellUI changed %d -> %d", shellui, now);
     shellui = now;
     calm_since = time(nullptr);
@@ -1236,10 +1282,20 @@ int main() {
     }
     if (onion_find_pid("SceShellUI") != shellui)
       continue;
+    if (!wait_for_rest_transition(resumed))
+      return 0;
+    if (resumed) {
+      /* Find the current PID again and count its readiness delay from wake. */
+      shellui = 0;
+      last_restart = 0;
+      recovering_from_rest = true;
+      continue;
+    }
     /* a module already answering in this ShellUI: never a second one */
     const std::string running = ask_module("GET", "/version");
     if (!running.empty()) {
       logf("module already running ('%s'), not injecting", running.substr(0, 80).c_str());
+      recovering_from_rest = false;
       continue;
     }
     if (refuse_foreign("restart"))
@@ -1260,9 +1316,25 @@ int main() {
       if (onion_find_pid("SceShellUI") != shellui)
         continue;
     }
-    if (!wait_shellui_started(shellui))
+    if (!wait_shellui_started(shellui, recovering_from_rest)) {
+      if (recovering_from_rest) {
+        shellui = 0;
+        last_restart = 0;
+      }
+      continue;
+    }
+    if (!wait_for_rest_transition(resumed))
+      return 0;
+    if (resumed) {
+      shellui = 0;
+      last_restart = 0;
+      recovering_from_rest = true;
+      continue;
+    }
+    if (onion_find_pid("SceShellUI") != shellui)
       continue;
     (void)inject(shellui);
+    recovering_from_rest = false;
   }
   return 0;
 }

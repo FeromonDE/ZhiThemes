@@ -2,6 +2,12 @@
 
 Versions go up (0.1.x, 0.2.0…) until 1.0.0.
 
+## Build 460
+
+- Wait for the system to finish standby before automatically loading the theme into a ready ShellUI.
+- Scope trophy requests and cached replies to the active profile and title. Discard replies from the previous profile.
+- Report a failed ShellUI detach as a load failure and log the process state after each load attempt.
+
 ## Build 459
 
 - Sample ShellUI power state on its update thread. Use the cached state for diagnostics and skip periodic Mono memory sampling during observed power transitions.

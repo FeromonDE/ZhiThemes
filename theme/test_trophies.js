@@ -74,9 +74,9 @@ T.focusedId='PPSA02343';T.allGames={PPSA02343:{space:'media'}};delete T.trophyCa
 assert(api.displayedTrophies(null)===null,'known media app cannot acquire a fake game card');
 delete T.allGames;T.focusedId='PPSA00001';
 // Exercise the real request and queue code with controlled service replies.
-function makeHub(service) {
+function makeHub(service, userId) {
   const state = {done:{},require(){},hubContext:{queryParams:{titleId:'PPSA00001'}},
-    trophyFetcher:{fn:service,owner:null}};
+    trophyUser:userId,trophyFetcher:{fn:service,owner:null,perUser:userId!=null}};
   const global = {}, timers = new Map(), messages = [], logs = [], wire = new Map();
   let timerId = 0;
   const first = src.indexOf('  function findTrophies(');
@@ -104,6 +104,34 @@ function deferred() {
 const trophyData = {earnedTrophies:{platinum:0,gold:1,silver:2,bronze:3},
   definedTrophies:{platinum:1,gold:2,silver:4,bronze:8},progress:24};
 const immediate = value=>({then:ok=>ok(value)});
+
+// A new Home for profile 8 receives the same game's reply from profile 7
+// after its own response has already arrived.
+{
+  const oldReply=deferred();
+  const before=makeHub(args=>{
+    assert(args.userId===7,'the old request keeps its original user');
+    return oldReply;
+  },7);
+  const after=makeHub(args=>{
+    assert(args.userId===8,'the new request explicitly selects the new user');
+    return immediate({...trophyData,earnedTrophies:{gold:0},progress:0});
+  },8);
+  before.global.__themeTrophyAsk('PPSA00001');
+  after.global.__themeTrophyAsk('PPSA00001');
+  oldReply.resolve(trophyData);
+  const newKey='trophies-8-PPSA00001', oldKey='trophies-7-PPSA00001';
+  assert(after.wire.has(newKey) && before.wire.has(oldKey),'the same game has distinct profile keys');
+  T.trophyUser=8;T.trophyCache={};T.trophies=null;
+  receive(oldKey,before.wire.get(oldKey));
+  assert(!T.trophyCache.PPSA00001,'a replay from the old profile cannot seed the new Home cache');
+  receive(newKey,after.wire.get(newKey));
+  receive(oldKey,before.wire.get(oldKey));
+  assert(T.trophies.p===0 && T.trophies.e[1]===0,'late trophies cannot replace the current profile’s zero progress');
+  receive('trophies-PPSA00001',before.wire.get(oldKey));
+  assert(T.trophies.p===0,'unscoped replies are ignored when the profile is known');
+  delete T.trophyUser;
+}
 
 // A pending service promise used to keep trophyBusy true indefinitely.
 const hung = [], calls = [];

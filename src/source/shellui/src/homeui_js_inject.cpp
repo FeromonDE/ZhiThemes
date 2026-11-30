@@ -2432,11 +2432,15 @@ extern "C" int sceUserServiceGetUserName(int, char *, size_t);
 
 /* the foreground user's name as a JS string ("" when unknown): the Home
    never hands it to any props, so the theme's "user" text gets it here */
-std::string user_name_js() {
+int foreground_user_id() {
   int id = -1;
+  return sceUserServiceGetForegroundUser(&id) == 0 ? id : -1;
+}
+
+std::string user_name_js(int id) {
   char name[32] = {};
   std::string out = "\"";
-  if (sceUserServiceGetForegroundUser(&id) == 0 && id >= 0 &&
+  if (id >= 0 &&
       sceUserServiceGetUserName(id, name, sizeof(name) - 1) == 0)
     for (const char *c = name; *c; ++c)
       if ((unsigned char)*c >= 0x20 && *c != '"' && *c != '\\')
@@ -2748,7 +2752,7 @@ void dump_text(const std::string &text) {
     zt_log("dump: screen tree %s", path.c_str());
 }
 
-void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {
+void eval_theme(MonoObject *self, const char *app, unsigned hub_id, int user) {
   /* ZhiThemes off (PS5 default / USB safe mode / no theme): the other apps
      get nothing; the Home gets theme.js with __ztStock, which only adds
      Options menu > ZhiThemes */
@@ -2787,7 +2791,8 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id = 0) {
                              "globalThis.__ztDiag = " + std::string(ZT_DIAG ? "true" : "false") + ";\n" +
                              "globalThis.__ztDiagPlain = " + std::string(diag_plain ? "true" : "false") + ";\n" +
                              "globalThis.__ztFonts = " + font_table() + ";\n" +
-                             "globalThis.__ztUser = " + ascii_js(user_name_js()) + ";\n" +
+                             "globalThis.__ztUser = " + ascii_js(user_name_js(user)) + ";\n" +
+                             "globalThis.__ztTrophyUser = " + std::to_string(user) + ";\n" +
                              /* favourites are console wide (favorites.txt) */
                              "globalThis.__ztFavorites = \"" + zt_favorites() + "\";\n" +
                              /* Logs tab: debug mode (debug.on) */
@@ -2861,11 +2866,12 @@ MonoObject *home_executor_here() {
   return g_home_executor;
 }
 /* the game hub's executor, for requests from the Home (trophies of a game of
-   an open folder: "THEME-TROPHY-ASK <id>" from the Home, handed to the hub
+   an open folder: "THEME-TROPHY-ASK <user>:<id>" from the Home, handed to the hub
    when it prints "THEME-HUBASK", on the hub's own thread) */
 MonoObject *g_hub_executor = nullptr;
 uint32_t g_hub_executor_handle = 0;
 std::string g_hub_trophy_req;
+int g_home_trophy_user = -1; /* protected by g_name_lock */
 /* every game hub's executor by the JS thread it runs on (RunScript
    comes on that thread: eval_theme runs there). With two hubs (the Home's
    and another one) the request went to the last one registered from the
@@ -2885,6 +2891,7 @@ struct HubExec {
   uint32_t handle;
   unsigned hub_focus; /* the last g_hub_focus_seq handed to this hub */
   bool media;         /* the Media hub (apps): only the hub focus, no trophy requests */
+  int trophy_user;
 };
 std::vector<HubExec> g_hub_execs;
 std::mutex g_hub_exec_lock;
@@ -2919,14 +2926,14 @@ bool hub_focus_changed(unsigned id) {
   h->hub_focus = now;
   return true;
 }
-MonoObject *hub_executor_here(unsigned id, bool *media = nullptr) {
+MonoObject *hub_executor_here(unsigned id, bool *media, int *user) {
   std::lock_guard<std::mutex> lock(g_hub_exec_lock);
   HubExec *h = hub_exec_for(id);
-  if (media)
-    *media = h && h->media;
+  *media = h && h->media;
+  *user = h ? h->trophy_user : -1;
   return h ? h->executor : nullptr;
 }
-unsigned remember_hub_executor(MonoObject *self, bool media = false) {
+unsigned remember_hub_executor(MonoObject *self, int user, bool media = false) {
   std::lock_guard<std::mutex> lock(g_hub_exec_lock);
   /* the same executor again (a reload of that context): a new number */
   for (size_t i = 0; i < g_hub_execs.size(); ++i)
@@ -2943,7 +2950,7 @@ unsigned remember_hub_executor(MonoObject *self, bool media = false) {
     g_hub_execs.erase(g_hub_execs.begin());
   }
   const unsigned id = ++g_hub_next_id;
-  g_hub_execs.push_back({id, pthread_self(), self, mono_gchandle_new(self, true), 0, media});
+  g_hub_execs.push_back({id, pthread_self(), self, mono_gchandle_new(self, true), 0, media, user});
   static int logged = 0;
   if (logged++ < 12)
     zt_log("js: %s context %u registered (%zu known)", media ? "media hub" : "hub", id, g_hub_execs.size());
@@ -3245,7 +3252,8 @@ void deliver_hub_data() {
 void deliver_hub_request(unsigned ctx) {
   /* only on the asking hub's own thread, to the asking context */
   bool media = false;
-  MonoObject *executor = hub_executor_here(ctx, &media);
+  int user = -1;
+  MonoObject *executor = hub_executor_here(ctx, &media, &user);
   if (!executor || !g_eval_script) {
     static int skipped = 0;
     if (!executor && skipped++ < 3)
@@ -3273,6 +3281,8 @@ void deliver_hub_request(unsigned ctx) {
   std::string id, games, files;
   {
     std::lock_guard<std::mutex> lock(g_name_lock);
+    if (user < 0 || user != g_home_trophy_user)
+      return;
     id.swap(g_hub_trophy_req);
     if (id.empty())
       return;
@@ -3307,6 +3317,7 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
   if (g_runs.fetch_add(1) < kLoggedRuns)
     zt_log("js: RunScript '%.200s'%s%s", id.c_str(),
                    app ? " -> " : "", app ? app : "");
+  const int user = app ? foreground_user_id() : -1;
   if (app && strcmp(app, "home") == 0) {
     zt_log_home_started(); /* the Home's bundle runs again (reload watch) */
     if (g_home_executor_handle)
@@ -3318,6 +3329,16 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
     std::lock_guard<std::mutex> lock(g_name_lock);
     g_sent_name.clear(); /* the new Home context has no name yet */
     g_sent_data.clear();
+    if (user != g_home_trophy_user) {
+      g_home_trophy_user = user;
+      g_hub_trophy_req.clear();
+      for (auto it = g_hub_data.begin(); it != g_hub_data.end();) {
+        if (it->first.rfind("trophies-", 0) == 0 || it->first == "trophies")
+          it = g_hub_data.erase(it);
+        else
+          ++it;
+      }
+    }
     g_hub_data["allgames"] = installed_games();
   }
   unsigned hub_id = 0;
@@ -3326,12 +3347,12 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
       mono_gchandle_free(g_hub_executor_handle);
     g_hub_executor_handle = mono_gchandle_new(self, true);
     g_hub_executor = self;
-    hub_id = remember_hub_executor(self);
+    hub_id = remember_hub_executor(self, user);
   } else if (app && strcmp(app, "media") == 0) {
-    hub_id = remember_hub_executor(self, true);
+    hub_id = remember_hub_executor(self, user, true);
   }
   if (app)
-    eval_theme(self, app, hub_id);
+    eval_theme(self, app, hub_id, user);
   dump_bundle(id);
   g_run_script_orig(self, bundle);
 }
@@ -3724,7 +3745,15 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       const size_t sp = text.find(' ', 11);
       if (sp != std::string::npos) {
         std::lock_guard<std::mutex> lock(g_name_lock);
-        g_hub_data[text.substr(11, sp - 11)] = text.substr(sp + 1);
+        const std::string key = text.substr(11, sp - 11);
+        if (key == "trophies")
+          return;
+        if (key.rfind("trophies-", 0) == 0) {
+          const std::string prefix = "trophies-" + std::to_string(g_home_trophy_user) + "-";
+          if (g_home_trophy_user < 0 || key.size() != prefix.size() + 9 || key.rfind(prefix, 0) != 0)
+            return;
+        }
+        g_hub_data[key] = text.substr(sp + 1);
       }
       return;
     }
@@ -3743,9 +3772,12 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
     }
     if (text.rfind("THEME-TROPHY-ASK ", 0) == 0) {
       std::lock_guard<std::mutex> lock(g_name_lock);
+      const std::string prefix = "THEME-TROPHY-ASK " + std::to_string(g_home_trophy_user) + ":";
+      if (g_home_trophy_user < 0 || text.rfind(prefix, 0) != 0)
+        return;
       if (!g_hub_trophy_req.empty())
         g_hub_trophy_req += ',';
-      g_hub_trophy_req += text.substr(17);
+      g_hub_trophy_req += text.substr(prefix.size());
       if (g_hub_trophy_req.size() > 4000)
         g_hub_trophy_req.erase(0, g_hub_trophy_req.size() - 4000);
       return;

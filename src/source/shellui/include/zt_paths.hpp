@@ -10,10 +10,13 @@ later version. See LICENSE and NOTICE.  */
    (/data/ZhiThemes) when built as the standalone ZhiThemes module. */
 #pragma once
 
+#define ZT_STANDALONE_DIR "/user/data/ZhiThemes"
+#define ZT_WATCHER_REST ZT_STANDALONE_DIR "/watcher.rest"
+
 #if defined(ZT_TEST_ROOT)
 #define ZT_DIR ZT_TEST_ROOT
 #elif defined(ZHITHEMES) && ZHITHEMES
-#define ZT_DIR "/user/data/ZhiThemes"
+#define ZT_DIR ZT_STANDALONE_DIR
 #else
 #define ZT_DIR "/user/data/OnionHEN"
 #endif
