@@ -687,6 +687,7 @@
     (Number(THEME.tileSize) || 106) !== 106 || (Number(THEME.focusSize) || 168) !== 168;
   /* "home", "hub" or "library": ZhiThemes sets it before running this file */
   var APP = globalThis.__themeApp || '?';
+  var LOCAL_CARDS = !!globalThis.__ztLocalCards;
   /* debug mode (editor's Logs tab, kept by ZhiThemes in debug.on, not in
      the theme): on = the keys, the screen map and the folders go to the log;
      sys = also what Settings and Trophies are made of (slow) */
@@ -734,6 +735,64 @@
     try { console.log('THEME [' + APP + '] ' + (lvl ? lvl + ' ' : '') + msg); } catch (e) {}
   }
   function logE(msg) { log(msg, 'E'); }
+
+  if (APP === 'cc') {
+    if (LOCAL_CARDS && !PLAIN) useLocalControlCenterTrophies();
+    return;
+  }
+
+  /* The Control Center needs only the trophy manager, not the Home hooks. */
+  function useLocalControlCenterTrophies() {
+    var moduleId = 2044;
+    var originalCall = Function.prototype.call;
+
+    function wrapManager(module) {
+      var exports = module.exports;
+      var Manager = exports && exports.default;
+      if (typeof Manager !== 'function') return;
+
+      function LocalManager() {
+        var instance = Reflect.construct(Manager, Array.prototype.slice.call(arguments), new.target || LocalManager);
+        var start = instance.start;
+        if (typeof start !== 'function') return instance;
+
+        instance.start = function (query, callbacks) {
+          if (!query || !query.npTitleId || query.isOffline) return start.apply(this, arguments);
+          return start.call(this, Object.assign({}, query, { isOffline: true }), callbacks);
+        };
+        return instance;
+      }
+
+      LocalManager.prototype = Manager.prototype;
+      try { exports.default = LocalManager; } catch (e) {}
+      if (exports.default === LocalManager) log('local trophy manager ready', 'I');
+      else log('Control Center trophy manager export is read-only', 'W');
+    }
+
+    function findManager(receiver, module, exports, require) {
+      if (arguments.length === 4 && receiver === exports && module && module.exports === exports &&
+          typeof require === 'function' && require.m && typeof require.m[moduleId] === 'function') {
+        Function.prototype.call = originalCall;
+        if (String(module.i) === String(moduleId)) {
+          var result = originalCall.apply(this, arguments);
+          wrapManager(module);
+          return result;
+        }
+        var factory = require.m[moduleId];
+        require.m[moduleId] = function (target) {
+          var result = factory.apply(this, arguments);
+          wrapManager(target);
+          return result;
+        };
+      }
+      return originalCall.apply(this, arguments);
+    }
+
+    Function.prototype.call = findManager;
+    setTimeout(function () {
+      if (Function.prototype.call === findManager) Function.prototype.call = originalCall;
+    }, 5000);
+  }
   /* flight recorder: short events (keys, testIDs seen for the first time,
      so also each newly focused item) batched every 100 ms into one D line.
      D lines go to zhithemes.log only with debug mode on; ZhiThemes always
@@ -11469,9 +11528,13 @@
     var lib = fromLibrary();
     if (id === 'summary-tile-section' && THEME.hideTrophies && THEME.hideFriends && !lib)
       return 'hub cards';
+    /* On 13.20 the local cards use the game-plan row. Treat it as activities. */
+    var localCardRow = APP === 'hub' && LOCAL_CARDS && id === 'game-plan-section';
+    if (localCardRow && THEME.hideActivities) return 'activities';
     for (var i = 0; i < SECTIONS.length; i++) {
       if (!THEME[SECTIONS[i][0]]) continue;
       if (lib && SECTIONS[i][0] === 'hideTrophies') continue;
+      if (localCardRow && SECTIONS[i][0] === 'hideHubStore') continue;
       for (var j = 0; j < SECTIONS[i][2].length; j++)
         if (matches(SECTIONS[i][2][j], id)) return SECTIONS[i][1];
     }
@@ -13471,12 +13534,29 @@
       try { original.call(sc, { uri: wallpaperUri() }); } catch (e) { log('background: ' + e); }
     }
   }
+  function useLocalHubCards(exports, id) {
+    if (APP !== 'hub' || !LOCAL_CARDS || PLAIN || String(id) !== '1650') return;
+    var fetch = exports.fetchMetaUal;
+    if (typeof fetch !== 'function' || fetch.__ztLocalCards) return;
+
+    function fetchLocalCards(query, options) {
+      if (!query || query.metaUalType !== 'GAME_HUB_SUGGESTIONS' || !query.npTitleId ||
+          !options || options.isOffline !== false) return fetch.apply(this, arguments);
+      return fetch.call(this, Object.assign({}, query, { accountId: 'me' }),
+        Object.assign({}, options, { isOffline: true }));
+    }
+
+    fetchLocalCards.__ztLocalCards = true;
+    try { exports.fetchMetaUal = fetchLocalCards; } catch (e) {}
+  }
+
   function afterModule(module, id) {
     try {
       var exp = module && module.exports;
       /* some modules export text or numbers: 'in' only works on objects */
       if (!exp || (typeof exp !== 'object' && typeof exp !== 'function'))
         return;
+      useLocalHubCards(exp, id);
       observeTrophyFetch(exp, id);
       try { hookErrorModules(exp); } catch (e) {}
       /* ZhiThemes off: the Home stays stock, only Options > ZhiThemes */

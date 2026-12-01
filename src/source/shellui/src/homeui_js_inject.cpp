@@ -83,6 +83,8 @@ constexpr ThemedApp kThemedApps[] = {
     {"NPXS40008", "settings"}, /* rnps-settings: Settings (screen map only) */
     {"NPXS40025", "trophy"},   /* rnps-trophy: Trophies (screen map only) */
 };
+/* The Control Center and Game Hub module IDs for local cards are verified on 13.20. */
+bool local_cards_supported() { return zt_fw_text() == "13.20"; }
 /* the theme is Themes/<active>/theme.json (zt_theme_file()) */
 constexpr const char *kScriptUrl = "theme.js";
 constexpr size_t kScriptMaxLength = 1u << 20;
@@ -2789,6 +2791,7 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id, int user) {
   }
   const std::string source = std::string("globalThis.__themeApp = \"") + app +
                              "\";\nglobalThis.__ztHubId = " + std::to_string(hub_id) + ";\n" +
+                             (local_cards_supported() ? "globalThis.__ztLocalCards = true;\n" : "") +
                              "globalThis.__ztStock = " + (stock ? "true" : "false") + ";\n" +
                              "globalThis.__ztDiag = " + std::string(ZT_DIAG ? "true" : "false") + ";\n" +
                              "globalThis.__ztDiagPlain = " + std::string(diag_plain ? "true" : "false") + ";\n" +
@@ -3407,6 +3410,8 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
   for (const ThemedApp &a : kThemedApps)
     if (id.find(a.title_id) != std::string::npos)
       app = a.name;
+  if (!app && local_cards_supported() && id.find("NPXS40003") != std::string::npos)
+    app = "cc";
   if (g_runs.fetch_add(1) < kLoggedRuns)
     zt_log("js: RunScript '%.200s'%s%s", id.c_str(),
                    app ? " -> " : "", app ? app : "");
