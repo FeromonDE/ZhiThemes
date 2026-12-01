@@ -6,6 +6,7 @@ globalThis.setTimeout = (fn) => fn();
 globalThis.setInterval = () => 0;               // the name request (THEME-ASK) does not run here; the 8 s report runs at once
 
 globalThis.__themeApp = process.env.THEME_APP || '?'; // ZhiThemes sets "home"/"hub"
+globalThis.__ztLibraryRow = process.env.HARNESS_LIBRARY_COLLECTION_ROW;
 eval(fs.readFileSync(process.argv[2], 'utf8')); // like EvalScript
 
 // HARNESS_ANIM=1: Animated nodes that can be evaluated (__get), for the row window / edge fade
@@ -54,6 +55,17 @@ const modules = {
     if (process.env.HARNESS_HOOKS)
       Object.assign(module.exports, { useState: (v) => [typeof v === 'function' ? v() : v, () => {}],
                                       useEffect: () => {}, useRef: (v) => ({ current: v }) });
+    if (process.env.HARNESS_LIBRARY_COLLECTION_IDS) {
+      Object.assign(module.exports, {
+        createContext(value) {
+          const context = { value };
+          context.Provider = { context };
+          return context;
+        },
+        useContext: context => context.value,
+        forwardRef: render => props => render(props, props.ref)
+      });
+    }
   },
   // top bar icons (React.memo; Settings defined later, as in the bundle)
   202: function (module, exports, req) {
@@ -206,6 +218,34 @@ const modules = {
         return { id, name, beforeSelection, preview, open, back, left, previewHeader, openHeader, backHeader };
       });
       globalThis.__theme.selectedId = previousId;
+    }
+    if (process.env.HARNESS_LIBRARY_COLLECTION_IDS) {
+      req(3);
+      const ids = process.env.HARNESS_LIBRARY_COLLECTION_IDS.split(',');
+      const grid = props => j.jsx('NativeGrid', {
+        ids: props.data[0].items.map(item => item.data.titleId),
+        focus: props.dataSourceFocusItem
+      });
+      const screen = ({ gridName }) => j.jsx(grid, {
+        name: gridName, gridComponent: grid,
+        data: [{ items: ids.map(titleId => ({ data: { titleId } })) }],
+        dataSourceFocusItem: { sectionIndex: 0, itemIndex: 23 }
+      });
+      function render(element) {
+        const { type, props } = element;
+        if (typeof type === 'function') return render(type(props));
+        if (!type.context) return props;
+        const previous = type.context.value;
+        type.context.value = props.value;
+        try { return render(props.children[0]); }
+        finally { type.context.value = previous; }
+      }
+      exports.libraryCollection = {
+        installed: render(j.jsx(screen, { screenId: 'installed', gridName: 'installed_grid' })),
+        installedMedia: render(j.jsx(screen, { screenId: 'installed_media', gridName: 'installed_media_grid' })),
+        collection: render(j.jsx(screen, { screenId: 'mycollection', gridName: 'native_collection_grid' })),
+        otherScreen: render(j.jsx(screen, { screenId: 'search', gridName: 'search_grid' }))
+      };
     }
     exports.other = j.jsx('View', { marginTop: 5 });
     exports.header = req(261).default;
@@ -396,6 +436,7 @@ const out = {
   spring: entry.spring, iconSize: entry.iconSize, trophy: entry.trophy, scroll: entry.scroll,
   hubMarginTop: entry.hub.props.marginTop,
   libraryLayout: entry.libraryLayout,
+  libraryCollection: entry.libraryCollection,
   headerShift: entry.shift,
   callRestored: Function.prototype.call.toString().includes('native code'),
   errors: globalThis.__theme && globalThis.__theme.errors

@@ -597,8 +597,9 @@ widget is enabled, the existing module loop checks the running game once per
 second while awake. A confirmed game exit queues a fresh read for that title.
 The relay tags its reply so old hub data cannot overwrite the refreshed value.
 The Game Library gets the rendered Home games row's title IDs for the same
-profile. The installed grid refreshes this snapshot on its own JS thread and
-uses it to omit games already in the row before the native grid lays out tiles.
+profile. Your Collection refreshes this snapshot on its own JS thread and
+omits games already in the row before laying out its tiles. Installed keeps
+the full list of installed games.
 The reflection worker keeps its asynchronous pre-faded PNG cache.
 Official ELF updates are disabled in both module and payload for
 this fork, including already staged updates. See the fork notes in

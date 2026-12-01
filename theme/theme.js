@@ -7384,9 +7384,8 @@
       log('library space: ' + sp);
     }
   }
-  /* The installed grid hands native sections to Grid-segmented. Filter the
-     section's records while the native grid still builds its rows and focus. */
-  function installedGameId(item, depth) {
+  /* Filter collection records before the native grid builds its tiles. */
+  function collectionGameId(item, depth) {
     if (typeof item === 'string') return rowGameId(item);
     if (!item || typeof item !== 'object' || Array.isArray(item) || depth > 2) return '';
     var direct = rowGameId(item.titleId) || rowGameId(item.id);
@@ -7394,7 +7393,7 @@
     var found = '';
     for (var key in item) {
       var value = item[key];
-      var id = value && typeof value === 'object' ? installedGameId(value, depth + 1)
+      var id = value && typeof value === 'object' ? collectionGameId(value, depth + 1)
                : /(?:id|name)$/i.test(key) ? rowGameId(value) : '';
       if (!id) continue;
       if (found && found !== id) return ''; /* preserve ambiguous entries */
@@ -7402,7 +7401,7 @@
     }
     return found;
   }
-  function installedSectionTitle(title, before, after) {
+  function collectionSectionTitle(title, before, after) {
     var props = title && title.props;
     if (!props || !/^msgid_.*storage.*_num$/.test(props.id) || typeof T.React.cloneElement !== 'function') return title;
     var changed = 0;
@@ -7423,78 +7422,110 @@
     });
     return changed === 1 ? T.React.cloneElement(title, patch) : title;
   }
-  function filterInstalledGrid(data, focus, row) {
+  function filterCollectionGrid(data, focus, row) {
     if (!row || !Array.isArray(data)) return null;
     var hidden = new Set(row.split(',')), sections = [], filteredFocus = focus, changed = false;
-    data.forEach(function (section, sectionIndex) {
+    var flat = data.some(function (item) { return !!collectionGameId(item, 0); });
+    (flat ? [{ items: data }] : data).forEach(function (section, sectionIndex) {
       var storage = section && typeof section === 'object' && !Array.isArray(section);
       var keys = storage ? Object.keys(section).filter(function (key) {
-        return Array.isArray(section[key]) && section[key].some(function (item) { return !!installedGameId(item, 0); });
+        return Array.isArray(section[key]) && section[key].some(function (item) { return !!collectionGameId(item, 0); });
       }) : [];
       var key = keys.length === 1 ? keys[0] : null;
       var rows = key && section[key], keptBefore = 0;
-      var selected = focus && focus.sectionIndex === sectionIndex;
+      var selected = focus && (focus.sectionIndex === sectionIndex || (flat && focus.sectionIndex == null));
       var kept = rows && rows.filter(function (item, index) {
-        if (hidden.has(installedGameId(item, 0))) return false;
+        if (hidden.has(collectionGameId(item, 0))) return false;
         if (selected && index < focus.itemIndex) keptBefore++;
         return true;
       });
       if (selected) {
-        filteredFocus = Object.assign({}, focus, { sectionIndex: sections.length });
+        filteredFocus = Object.assign({}, focus);
+        if (focus.sectionIndex != null) filteredFocus.sectionIndex = sections.length;
         if (kept) filteredFocus.itemIndex = Math.max(0, Math.min(keptBefore, kept.length - 1));
       }
       if (!kept || kept.length === rows.length) { sections.push(section); return; }
       changed = true;
       if (!kept.length) return;
-      var copy = Object.assign({}, section, { title: installedSectionTitle(section.title, rows.length, kept.length) });
+      var copy = Object.assign({}, section, { title: collectionSectionTitle(section.title, rows.length, kept.length) });
       copy[key] = kept;
       sections.push(copy);
     });
     if (!changed) return null;
     if (filteredFocus && filteredFocus.sectionIndex >= sections.length)
       filteredFocus = Object.assign({}, filteredFocus, { sectionIndex: Math.max(0, sections.length - 1), itemIndex: 0 });
-    return { data: sections, initialFocusItem: filteredFocus };
+    return { data: flat ? (sections.length ? sections[0].items : []) : sections, initialFocusItem: filteredFocus };
   }
-  var installedGridTypes = new WeakMap(), installedRowListeners = new Set();
-  var installedRow = APP === 'library' ? (globalThis.__ztLibraryRow || '') : '';
-  if (APP === 'library' && !PLAIN) globalThis.__themeLibraryRow = function (row) {
-    if (row === installedRow) return;
-    installedRow = row;
-    /* Eval can arrive during a JS timer; notify mounted grid wrappers after it returns. */
-    setTimeout(function () { installedRowListeners.forEach(function (update) { update(installedRow); }); }, 0);
-  };
-  function installedGridType(type) {
+  var collectionGridTypes = new WeakMap(), collectionRowListeners = new Set(), collectionScreenContext;
+  function libraryCollectionContext() {
     var R = T.React;
-    if (!R || !R.forwardRef || !R.useEffect || !R.useState ||
+    if (!R || !R.createContext || !R.useContext) return null;
+    if (!collectionScreenContext) collectionScreenContext = R.createContext(null);
+    return collectionScreenContext;
+  }
+  function libraryCollectionScreen(element) {
+    var context = libraryCollectionContext();
+    if (!context || !element) return element;
+    var props = element.key == null ? { value: true } : { value: true, key: element.key };
+    return T.React.createElement(context.Provider, props, element);
+  }
+  function libraryCollectionGrid(props) {
+    if (!Array.isArray(props.data) || props.name === 'installed_grid' || props.name === 'installed_media_grid') return false;
+    return props.name === 'mycollection_grid' ||
+           (props.gridComponent && 'dataSourceFocusItem' in props) ||
+           props.testID === 'Grid-segmented' || props.testID === 'Grid-flat';
+  }
+  var collectionHomeRow = APP === 'library' ? (globalThis.__ztLibraryRow || '') : '';
+  if (APP === 'library' && !PLAIN) globalThis.__themeLibraryRow = function (row) {
+    if (row === collectionHomeRow) return;
+    collectionHomeRow = row;
+    /* Eval can arrive during a JS timer; notify mounted grid wrappers after it returns. */
+    setTimeout(function () { collectionRowListeners.forEach(function (update) { update(collectionHomeRow); }); }, 0);
+  };
+  function collectionGridType(type) {
+    var R = T.React, context = libraryCollectionContext();
+    if (!context || !R.forwardRef || !R.useEffect || !R.useState ||
         !type || (typeof type !== 'object' && typeof type !== 'function')) return null;
-    var wrapped = installedGridTypes.get(type);
+    var wrapped = collectionGridTypes.get(type);
     if (wrapped) return wrapped;
     wrapped = R.forwardRef(function (props, ref) {
-      var state = R.useState(installedRow), row = state[0], update = state[1];
+      var screen = R.useContext(context);
+      var enabled = screen === true || (screen === null && props.name === 'mycollection_grid');
+      var state = R.useState(collectionHomeRow), row = state[0], update = state[1];
       R.useEffect(function () {
+        if (!enabled) return;
         var ask = function () {
           var rn = T.rn || T.libRN, state = rn && rn.AppState;
           if (!globalThis.__ztHubId || (state && state.currentState === 'background')) return;
-          console.log('THEME-ROW-ASK ' + globalThis.__ztHubId + ' ' + installedRow);
+          console.log('THEME-ROW-ASK ' + globalThis.__ztHubId + ' ' + collectionHomeRow);
         };
-        installedRowListeners.add(update);
-        update(installedRow);
+        collectionRowListeners.add(update);
+        update(collectionHomeRow);
         ask();
         var timer = setInterval(ask, 1000);
-        return function () { clearInterval(timer); installedRowListeners.delete(update); };
-      }, []);
+        return function () { clearInterval(timer); collectionRowListeners.delete(update); };
+      }, [enabled]);
+      var focusProp = 'dataSourceFocusItem' in props ? 'dataSourceFocusItem' : 'initialFocusItem';
+      var focus = props[focusProp], next = Object.assign({}, props, { ref: ref });
       var filter = function () {
-        try { return filterInstalledGrid(props.data, props.initialFocusItem, row); }
+        if (!enabled) return null;
+        try { return filterCollectionGrid(props.data, focus, row); }
         catch (e) {
-          if (!T.done['installed grid filter failed']) done('installed grid filter failed: ' + e);
+          if (!T.done['collection grid filter failed']) done('collection grid filter failed: ' + e);
           return null;
         }
       };
-      var change = R.useMemo ? R.useMemo(filter, [props.data, props.initialFocusItem, row]) : filter();
-      if (change && !T.done['installed grid excludes Home row']) done('installed grid excludes Home row');
-      return R.createElement(type, Object.assign({}, props, change, { ref: ref }));
+      var change = R.useMemo ? R.useMemo(filter, [enabled, props.data, focus, row]) : filter();
+      if (change) {
+        next.data = change.data;
+        if (focusProp in props) next[focusProp] = change.initialFocusItem;
+        if (!T.done['collection grid excludes Home row']) done('collection grid excludes Home row');
+      }
+      var grid = R.createElement(type, next);
+      /* A collection grid can render another grid internally. */
+      return enabled ? R.createElement(context.Provider, { value: false }, grid) : grid;
     });
-    installedGridTypes.set(type, wrapped);
+    collectionGridTypes.set(type, wrapped);
     return wrapped;
   }
   /* Game/App Library grid like the row. With vertical tiles the grid's
@@ -12336,11 +12367,15 @@
       if (APP === 'library' && props && typeof props === 'object') {
         libSpace(props);
         libVertical(props);
-        if (!PLAIN && props.name === 'installed_grid' && props.testID === 'Grid-segmented' && Array.isArray(props.data)) {
-          var installedGrid = installedGridType(type);
-          if (installedGrid) {
+        if (!PLAIN && props.screenId === 'mycollection') {
+          seeLibrary(type, props);
+          return libraryCollectionScreen(fn.apply(this, arguments));
+        }
+        if (!PLAIN && libraryCollectionGrid(props)) {
+          var collectionGrid = collectionGridType(type);
+          if (collectionGrid) {
             seeLibrary(type, props);
-            return fn.call(this, installedGrid, props, arguments[2]);
+            return fn.call(this, collectionGrid, props, arguments[2]);
           }
         }
       }
