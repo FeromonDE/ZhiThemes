@@ -61,6 +61,21 @@
       "icon_key": "zhithemes",
       "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-local/462/README.md",
       "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-local/462"
+    },
+    {
+      "id": "zhithemes-control-center-local",
+      "name": "ZhiThemes Control Center Local",
+      "filename": "ZhiThemes-462-Control-Center-Local.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/control-center-local/462/ZhiThemes-462-Control-Center-Local.elf",
+      "description": "Build 462 for PS5 13.20. Loads trophies locally in the Control Center and Game Hub. Keeps profile sign-in for PS5Upload Play. Tested on PC.",
+      "version": "0.1.1-alpha.462.cc-local.1",
+      "last_update": "2026-12-02",
+      "category": "Utilities & Tools",
+      "checksum": "83de6451b5cba4c584f6fc6ca6fee858da3888cdb3c5094a40bfda96d906a0a7",
+      "author": "Zhi",
+      "icon_key": "zhithemes",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/control-center-local/462/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/control-center-local/462"
     }
   ]
 }
