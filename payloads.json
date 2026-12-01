@@ -46,6 +46,21 @@
       "icon_key": "zhithemes",
       "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-trace/462/README.md",
       "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-trace/462"
+    },
+    {
+      "id": "zhithemes-gamehub-local",
+      "name": "ZhiThemes Game Hub Local",
+      "filename": "ZhiThemes-462-GameHub-Local.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-local/462/ZhiThemes-462-GameHub-Local.elf",
+      "description": "Build 462 for PS5 13.20. Shows local Game Hub trophy recommendations with PSN sign-in preserved for Remote Play. Tested on PC.",
+      "version": "0.1.1-alpha.462.local.1",
+      "last_update": "2026-12-01",
+      "category": "Utilities & Tools",
+      "checksum": "18af4a0ed9af5d3e97e9db25d911ff54261fa9f8c06b0212f9d94c4e2aa14474",
+      "author": "Zhi",
+      "icon_key": "zhithemes",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-local/462/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-local/462"
     }
   ]
 }
