@@ -6,15 +6,15 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/463/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. FeromonDE build 463.",
-      "version": "0.1.1-alpha.463",
-      "last_update": "2026-12-01",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/464/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 464 adds local Control Center trophies and Game Hub cards on firmware 13.20.",
+      "version": "0.1.1-alpha.464",
+      "last_update": "2026-12-02",
       "category": "Customization",
-      "checksum": "a87ea8927f8e3ef187689e9dd7f3ef31ac7a81264d3d9af9bf85146fd540f98d",
+      "checksum": "95cf3edf5ab73293eff4209a91dc01f45f6a80ff939f71d64cb51ea41e2419e7",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/a0154e1e0ed49c797add741159af5cf692f28b82/README.md",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/0d5eab2aec2ecc25f8f6034390a8865e87c58678/README.md",
       "source": "https://github.com/FeromonDE/ZhiThemes/tree/update/upstream-2026-11-23"
     },
     {
@@ -31,51 +31,6 @@
       "details_url": "https://raw.githubusercontent.com/FeromonDE/PS5-Playtime-Control/a2408a5c724ae24591993a3647f5e4f4bc3f69b6/README.md",
       "source": "https://github.com/FeromonDE/PS5-Playtime-Control",
       "icon_key": "ps5-playtime-control"
-    },
-    {
-      "id": "zhithemes-gamehub-trace",
-      "name": "ZhiThemes Game Hub Trace",
-      "filename": "ZhiThemes-462-GameHub-Trace.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-trace/462/ZhiThemes-462-GameHub-Trace.elf",
-      "description": "Diagnostic build 462 for PS5 13.20. Logs Game Hub recommendations to zhithemes.log.",
-      "version": "0.1.1-alpha.462.trace.1",
-      "last_update": "2026-12-01",
-      "category": "Utilities & Tools",
-      "checksum": "2bb972084e148ff99aa6a1649e8fbb87c474a8a8f8687fcc29204c9c31370014",
-      "author": "Zhi",
-      "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-trace/462/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-trace/462"
-    },
-    {
-      "id": "zhithemes-gamehub-local",
-      "name": "ZhiThemes Game Hub Local",
-      "filename": "ZhiThemes-462-GameHub-Local.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-local/462/ZhiThemes-462-GameHub-Local.elf",
-      "description": "Build 462 for PS5 13.20. Shows local Game Hub trophy recommendations with PSN sign-in preserved for Remote Play. Tested on PC.",
-      "version": "0.1.1-alpha.462.local.1",
-      "last_update": "2026-12-01",
-      "category": "Utilities & Tools",
-      "checksum": "18af4a0ed9af5d3e97e9db25d911ff54261fa9f8c06b0212f9d94c4e2aa14474",
-      "author": "Zhi",
-      "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-local/462/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-local/462"
-    },
-    {
-      "id": "zhithemes-control-center-local",
-      "name": "ZhiThemes Control Center Local",
-      "filename": "ZhiThemes-462-Control-Center-Local.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/control-center-local/462/ZhiThemes-462-Control-Center-Local.elf",
-      "description": "Build 462 for PS5 13.20. Loads trophies locally in the Control Center and Game Hub. Keeps profile sign-in for PS5Upload Play. Tested on PC.",
-      "version": "0.1.1-alpha.462.cc-local.1",
-      "last_update": "2026-12-02",
-      "category": "Utilities & Tools",
-      "checksum": "83de6451b5cba4c584f6fc6ca6fee858da3888cdb3c5094a40bfda96d906a0a7",
-      "author": "Zhi",
-      "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/control-center-local/462/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/control-center-local/462"
     }
   ]
 }
