@@ -16,6 +16,20 @@
       "icon_key": "zhithemes",
       "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/588c3bd5fb30ba5ec92f6af16da73193489ef47e/README.md",
       "source": "https://github.com/FeromonDE/ZhiThemes/tree/update/upstream-2026-11-23"
+    },
+    {
+      "id": "ps5-playtime-control",
+      "name": "PS5 Playtime Control",
+      "filename": "PS5Playtime.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/playtime-control/0.3.0/PS5Playtime.elf",
+      "description": "Experimental playtime monitor with per-user limits, reminders, and a local web panel on port 8788.",
+      "version": "0.3.0",
+      "last_update": "2026-12-01",
+      "category": "Utilities & Tools",
+      "checksum": "cf57b5bfbd154e28c69e7e4419b1aa20d422de02e2ad1124432158ae0a2b3640",
+      "author": "FeromonDE",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/PS5-Playtime-Control/76dcf8c5338ef7d784e3c19d358fbae37f056d98/README.md",
+      "source": "https://github.com/FeromonDE/PS5-Playtime-Control"
     }
   ]
 }
