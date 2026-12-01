@@ -29,7 +29,8 @@
       "checksum": "cf57b5bfbd154e28c69e7e4419b1aa20d422de02e2ad1124432158ae0a2b3640",
       "author": "FeromonDE",
       "details_url": "https://raw.githubusercontent.com/FeromonDE/PS5-Playtime-Control/76dcf8c5338ef7d784e3c19d358fbae37f056d98/README.md",
-      "source": "https://github.com/FeromonDE/PS5-Playtime-Control"
+      "source": "https://github.com/FeromonDE/PS5-Playtime-Control",
+      "icon_key": "ps5-playtime-control"
     }
   ]
 }
