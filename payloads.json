@@ -31,6 +31,21 @@
       "details_url": "https://raw.githubusercontent.com/FeromonDE/PS5-Playtime-Control/76dcf8c5338ef7d784e3c19d358fbae37f056d98/README.md",
       "source": "https://github.com/FeromonDE/PS5-Playtime-Control",
       "icon_key": "ps5-playtime-control"
+    },
+    {
+      "id": "zhithemes-gamehub-trace",
+      "name": "ZhiThemes Game Hub Trace",
+      "filename": "ZhiThemes-462-GameHub-Trace.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-trace/462/ZhiThemes-462-GameHub-Trace.elf",
+      "description": "Diagnostic build 462 for PS5 13.20. Logs Game Hub recommendations to zhithemes.log.",
+      "version": "0.1.1-alpha.462.trace.1",
+      "last_update": "2026-12-01",
+      "category": "Utilities & Tools",
+      "checksum": "2bb972084e148ff99aa6a1649e8fbb87c474a8a8f8687fcc29204c9c31370014",
+      "author": "Zhi",
+      "icon_key": "zhithemes",
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/gamehub-trace/462/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/payload-catalog/releases/gamehub-trace/462"
     }
   ]
 }
