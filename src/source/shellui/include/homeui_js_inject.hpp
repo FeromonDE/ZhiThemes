@@ -26,6 +26,8 @@ struct MonoImage;
 /* react_pui: ReactNative.PUI (JS executor); pui: Sce.PlayStation.PUI (focus
    frame colour). */
 void install_homeui_js_hooks(MonoImage *react_pui, MonoImage *pui);
+/* Control Center app ID on firmware with local trophy cards. */
+const char *theme_local_control_center_title_id();
 
 #include <stdint.h>
 #include <string>

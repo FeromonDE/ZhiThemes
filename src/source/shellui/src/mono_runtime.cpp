@@ -9,8 +9,8 @@
 #include "defs.h"
 #include "ipc.hpp" // shellui_log
 #if defined(ZHITHEMES) && ZHITHEMES
+#include "homeui_js_inject.hpp"
 #include "zt_log.hpp"
-long theme_idle_ms(); /* homeui_js_inject.cpp: ms the Home focus has been still, -1 = unknown */
 #endif
 #include <atomic>
 #include <string>
@@ -459,6 +459,13 @@ void shellui_poll_home_reload(void) {
     ReloadRNPSApp("NPXS40071"); /* Game Library */
     ReloadRNPSApp("NPXS40008"); /* Settings */
     ReloadRNPSApp("NPXS40025"); /* Trophies */
+#if defined(ZHITHEMES) && ZHITHEMES
+    /* Its bundle may already be running when the theme module starts. */
+    if (const char *control_center_id = theme_local_control_center_title_id()) {
+      zt_logl('I', "reload: requesting Control Center reload");
+      ReloadRNPSApp(control_center_id);
+    }
+#endif
   }
   if (!g_home_reload_pending.exchange(false, std::memory_order_acq_rel)) {
     return;
