@@ -34,6 +34,7 @@ jobs:
           node theme/test_trophy_screen.js
           node theme/test_reflection.js
           node theme/test_library_layout.js
+          node theme/test_library_installed.js
           node theme/test_editor_safety.js
           python3 theme/test_io_safety.py
           python3 theme/test_theme_migration.py

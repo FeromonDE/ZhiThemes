@@ -3985,14 +3985,26 @@
   /* the row's list, from its strand (module 26: data, renderItem,
      keyExtractor, selectedItem); kept with or without folders (only the
      folders' code kept it: with folders off, left from the row did nothing) */
+  var homeRowGamesSent = null;
+  function rowGameId(id) { return typeof id === 'string' && /^(PPSA|CUSA)\d{5}$/.test(id) ? id : ''; }
   function rowDataSeen(props) {
     if (!('selectedItem' in props) || typeof props.renderItem !== 'function' ||
         typeof props.keyExtractor !== 'function' || !Array.isArray(props.data))
       return;
-    var media = rowSpace(props.data) === 'media';
+    var space = rowSpace(props.data), media = space === 'media';
     if (media) T.rowDataMedia = props.data;
     else T.rowData = props.data;
     if (props.ref && typeof props.ref === 'object') T[media ? 'strandRefMedia' : 'strandRefGame'] = props.ref;
+    if (space !== 'game' || PLAIN || !(T.trophyUser >= 0)) return;
+    var games = new Set();
+    props.data.forEach(function (item) {
+      var id = item && rowGameId(item.id);
+      if (id) games.add(id);
+    });
+    var ids = Array.from(games).sort().join(',');
+    if (ids === homeRowGamesSent) return;
+    homeRowGamesSent = ids;
+    console.log('THEME-HOME-ROW ' + T.trophyUser + ':' + ids);
   }
   function atFirstTile() {
     var sel = T.selectedId;
@@ -7312,6 +7324,119 @@
       T.space = sp;   /* "new folder" goes to this space */
       log('library space: ' + sp);
     }
+  }
+  /* The installed grid hands native sections to Grid-segmented. Filter the
+     section's records while the native grid still builds its rows and focus. */
+  function installedGameId(item, depth) {
+    if (typeof item === 'string') return rowGameId(item);
+    if (!item || typeof item !== 'object' || Array.isArray(item) || depth > 2) return '';
+    var direct = rowGameId(item.titleId) || rowGameId(item.id);
+    if (direct) return direct;
+    var found = '';
+    for (var key in item) {
+      var value = item[key];
+      var id = value && typeof value === 'object' ? installedGameId(value, depth + 1)
+               : /(?:id|name)$/i.test(key) ? rowGameId(value) : '';
+      if (!id) continue;
+      if (found && found !== id) return ''; /* preserve ambiguous entries */
+      found = id;
+    }
+    return found;
+  }
+  function installedSectionTitle(title, before, after) {
+    var props = title && title.props;
+    if (!props || !/^msgid_.*storage.*_num$/.test(props.id) || typeof T.React.cloneElement !== 'function') return title;
+    var changed = 0;
+    var replaceCount = function (value, depth) {
+      if (value === before || value === String(before)) {
+        changed++;
+        return typeof value === 'string' ? String(after) : after;
+      }
+      if (!value || typeof value !== 'object' || depth > 1) return value;
+      var copy = Array.isArray(value) ? [] : {};
+      Object.keys(value).forEach(function (key) { copy[key] = replaceCount(value[key], depth + 1); });
+      return copy;
+    };
+    var patch = {};
+    Object.keys(props).forEach(function (key) {
+      if (/^(args|arguments|count|num|number|parameters|params|values|localizedParameters)$/i.test(key))
+        patch[key] = replaceCount(props[key], 0);
+    });
+    return changed === 1 ? T.React.cloneElement(title, patch) : title;
+  }
+  function filterInstalledGrid(data, focus, row) {
+    if (!row || !Array.isArray(data)) return null;
+    var hidden = new Set(row.split(',')), sections = [], filteredFocus = focus, changed = false;
+    data.forEach(function (section, sectionIndex) {
+      var storage = section && typeof section === 'object' && !Array.isArray(section);
+      var keys = storage ? Object.keys(section).filter(function (key) {
+        return Array.isArray(section[key]) && section[key].some(function (item) { return !!installedGameId(item, 0); });
+      }) : [];
+      var key = keys.length === 1 ? keys[0] : null;
+      var rows = key && section[key], keptBefore = 0;
+      var selected = focus && focus.sectionIndex === sectionIndex;
+      var kept = rows && rows.filter(function (item, index) {
+        if (hidden.has(installedGameId(item, 0))) return false;
+        if (selected && index < focus.itemIndex) keptBefore++;
+        return true;
+      });
+      if (selected) {
+        filteredFocus = Object.assign({}, focus, { sectionIndex: sections.length });
+        if (kept) filteredFocus.itemIndex = Math.max(0, Math.min(keptBefore, kept.length - 1));
+      }
+      if (!kept || kept.length === rows.length) { sections.push(section); return; }
+      changed = true;
+      if (!kept.length) return;
+      var copy = Object.assign({}, section, { title: installedSectionTitle(section.title, rows.length, kept.length) });
+      copy[key] = kept;
+      sections.push(copy);
+    });
+    if (!changed) return null;
+    if (filteredFocus && filteredFocus.sectionIndex >= sections.length)
+      filteredFocus = Object.assign({}, filteredFocus, { sectionIndex: Math.max(0, sections.length - 1), itemIndex: 0 });
+    return { data: sections, initialFocusItem: filteredFocus };
+  }
+  var installedGridTypes = new WeakMap(), installedRowListeners = new Set();
+  var installedRow = APP === 'library' ? (globalThis.__ztLibraryRow || '') : '';
+  if (APP === 'library' && !PLAIN) globalThis.__themeLibraryRow = function (row) {
+    if (row === installedRow) return;
+    installedRow = row;
+    /* Eval can arrive during a JS timer; notify mounted grid wrappers after it returns. */
+    setTimeout(function () { installedRowListeners.forEach(function (update) { update(installedRow); }); }, 0);
+  };
+  function installedGridType(type) {
+    var R = T.React;
+    if (!R || !R.forwardRef || !R.useEffect || !R.useState ||
+        !type || (typeof type !== 'object' && typeof type !== 'function')) return null;
+    var wrapped = installedGridTypes.get(type);
+    if (wrapped) return wrapped;
+    wrapped = R.forwardRef(function (props, ref) {
+      var state = R.useState(installedRow), row = state[0], update = state[1];
+      R.useEffect(function () {
+        var ask = function () {
+          var rn = T.rn || T.libRN, state = rn && rn.AppState;
+          if (!globalThis.__ztHubId || (state && state.currentState === 'background')) return;
+          console.log('THEME-ROW-ASK ' + globalThis.__ztHubId + ' ' + installedRow);
+        };
+        installedRowListeners.add(update);
+        update(installedRow);
+        ask();
+        var timer = setInterval(ask, 1000);
+        return function () { clearInterval(timer); installedRowListeners.delete(update); };
+      }, []);
+      var filter = function () {
+        try { return filterInstalledGrid(props.data, props.initialFocusItem, row); }
+        catch (e) {
+          if (!T.done['installed grid filter failed']) done('installed grid filter failed: ' + e);
+          return null;
+        }
+      };
+      var change = R.useMemo ? R.useMemo(filter, [props.data, props.initialFocusItem, row]) : filter();
+      if (change && !T.done['installed grid excludes Home row']) done('installed grid excludes Home row');
+      return R.createElement(type, Object.assign({}, props, change, { ref: ref }));
+    });
+    installedGridTypes.set(type, wrapped);
+    return wrapped;
   }
   /* Game/App Library grid like the row. With vertical tiles the grid's
      tileSize ({width, height} 296), the native list's itemHeight and the
@@ -12148,6 +12273,13 @@
       if (APP === 'library' && props && typeof props === 'object') {
         libSpace(props);
         libVertical(props);
+        if (!PLAIN && props.name === 'installed_grid' && props.testID === 'Grid-segmented' && Array.isArray(props.data)) {
+          var installedGrid = installedGridType(type);
+          if (installedGrid) {
+            seeLibrary(type, props);
+            return fn.call(this, installedGrid, props, arguments[2]);
+          }
+        }
       }
       if (APP === 'library' && props && typeof props === 'object' && Array.isArray(props.contextItems))
         libraryMenu(props, fn);

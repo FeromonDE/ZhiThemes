@@ -2752,6 +2752,8 @@ void dump_text(const std::string &text) {
     zt_log("dump: screen tree %s", path.c_str());
 }
 
+std::string library_row_snapshot(int user);
+
 void eval_theme(MonoObject *self, const char *app, unsigned hub_id, int user) {
   /* ZhiThemes off (PS5 default / USB safe mode / no theme): the other apps
      get nothing; the Home gets theme.js with __ztStock, which only adds
@@ -2793,6 +2795,8 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id, int user) {
                              "globalThis.__ztFonts = " + font_table() + ";\n" +
                              "globalThis.__ztUser = " + ascii_js(user_name_js(user)) + ";\n" +
                              "globalThis.__ztTrophyUser = " + std::to_string(user) + ";\n" +
+                             (strcmp(app, "library") == 0 ? "globalThis.__ztLibraryRow = '" + library_row_snapshot(user) + "';\n"
+                                                           : std::string()) +
                              /* favourites are console wide (favorites.txt) */
                              "globalThis.__ztFavorites = \"" + zt_favorites() + "\";\n" +
                              /* Logs tab: debug mode (debug.on) */
@@ -2872,6 +2876,12 @@ MonoObject *g_hub_executor = nullptr;
 uint32_t g_hub_executor_handle = 0;
 std::string g_hub_trophy_req;
 int g_home_trophy_user = -1; /* protected by g_name_lock */
+std::string g_home_row_games;
+
+std::string library_row_snapshot(int user) {
+  std::lock_guard<std::mutex> lock(g_name_lock);
+  return user >= 0 && user == g_home_trophy_user ? g_home_row_games : std::string();
+}
 bool g_watch_trophy_game = false;
 int g_trophy_app = -1, g_observed_trophy_app = -1;
 std::string g_trophy_game;
@@ -2893,13 +2903,15 @@ std::map<std::string, TrophyRefresh> g_trophy_refreshes;
    Home reload) left the visible one with the other's executor, and its game
    title never came back in the hub view. The thread is still checked (an
    executor used from another thread asserts and takes ShellUI down). */
+enum class ContextApp { GameHub, MediaHub, Library };
+
 struct HubExec {
   unsigned id;
   pthread_t thread;
   MonoObject *executor;
   uint32_t handle;
   unsigned hub_focus; /* the last g_hub_focus_seq handed to this hub */
-  bool media;         /* the Media hub (apps): only the hub focus, no trophy requests */
+  ContextApp app;
   int trophy_user;
 };
 std::vector<HubExec> g_hub_execs;
@@ -2935,14 +2947,15 @@ bool hub_focus_changed(unsigned id) {
   h->hub_focus = now;
   return true;
 }
-MonoObject *hub_executor_here(unsigned id, bool *media, int *user) {
+MonoObject *hub_executor_here(unsigned id, ContextApp *app, int *user) {
   std::lock_guard<std::mutex> lock(g_hub_exec_lock);
   HubExec *h = hub_exec_for(id);
-  *media = h && h->media;
+  if (h)
+    *app = h->app;
   *user = h ? h->trophy_user : -1;
   return h ? h->executor : nullptr;
 }
-unsigned remember_hub_executor(MonoObject *self, int user, bool media = false) {
+unsigned remember_hub_executor(MonoObject *self, int user, ContextApp app) {
   std::lock_guard<std::mutex> lock(g_hub_exec_lock);
   /* the same executor again (a reload of that context): a new number */
   for (size_t i = 0; i < g_hub_execs.size(); ++i)
@@ -2959,10 +2972,12 @@ unsigned remember_hub_executor(MonoObject *self, int user, bool media = false) {
     g_hub_execs.erase(g_hub_execs.begin());
   }
   const unsigned id = ++g_hub_next_id;
-  g_hub_execs.push_back({id, pthread_self(), self, mono_gchandle_new(self, true), 0, media, user});
+  g_hub_execs.push_back({id, pthread_self(), self, mono_gchandle_new(self, true), 0, app, user});
   static int logged = 0;
   if (logged++ < 12)
-    zt_log("js: %s context %u registered (%zu known)", media ? "media hub" : "hub", id, g_hub_execs.size());
+    zt_log("js: %s context %u registered (%zu known)",
+           app == ContextApp::Library ? "library" : app == ContextApp::MediaHub ? "media hub" : "hub",
+           id, g_hub_execs.size());
   return id;
 }
 
@@ -3055,6 +3070,20 @@ bool title_id(const char *n) {
   for (int i = 4; i < 9; ++i)
     if (!isdigit((unsigned char)n[i]))
       return false;
+  return true;
+}
+
+bool library_row_ids_valid(const std::string &ids) {
+  if (ids.empty())
+    return true;
+  if (ids.size() > 639 || (ids.size() + 1) % 10 != 0)
+    return false;
+  for (size_t pos = 0; pos < ids.size(); pos += 10) {
+    const std::string id = ids.substr(pos, 9);
+    if ((id.compare(0, 4, "PPSA") != 0 && id.compare(0, 4, "CUSA") != 0) || !title_id(id.c_str()) ||
+        (pos + 9 < ids.size() && ids[pos + 9] != ','))
+      return false;
+  }
   return true;
 }
 
@@ -3292,15 +3321,17 @@ void deliver_hub_data() {
 
 void deliver_hub_request(unsigned ctx) {
   /* only on the asking hub's own thread, to the asking context */
-  bool media = false;
+  ContextApp app = ContextApp::GameHub;
   int user = -1;
-  MonoObject *executor = hub_executor_here(ctx, &media, &user);
+  MonoObject *executor = hub_executor_here(ctx, &app, &user);
   if (!executor || !g_eval_script) {
     static int skipped = 0;
     if (!executor && skipped++ < 3)
       zt_log("js: hub request: hub context %u not known on this thread, not answered here", ctx);
     return;
   }
+  if (app == ContextApp::Library)
+    return;
   if (hub_focus_changed(ctx)) {
     MonoDomain *domain = mono_domain_get();
     const std::string rf = std::string("globalThis.__themeHubFocus && globalThis.__themeHubFocus(") +
@@ -3317,7 +3348,7 @@ void deliver_hub_request(unsigned ctx) {
     }
   }
   /* the trophy requests are for a game hub */
-  if (media)
+  if (app != ContextApp::GameHub)
     return;
   std::string id, games, files;
   {
@@ -3347,6 +3378,27 @@ void deliver_hub_request(unsigned ctx) {
   }
 }
 
+void deliver_library_row(unsigned ctx, const std::string &known) {
+  ContextApp app = ContextApp::Library;
+  int user = -1;
+  MonoObject *executor = hub_executor_here(ctx, &app, &user);
+  if (!ctx || !executor || app != ContextApp::Library || !g_eval_script)
+    return;
+  const std::string row = library_row_snapshot(user);
+  if (row == known)
+    return;
+  const std::string src = "globalThis.__themeLibraryRow && globalThis.__themeLibraryRow('" + row + "');";
+  MonoDomain *domain = mono_domain_get();
+  void *args[3] = {mono_string_new(domain, src.c_str()),
+                   mono_string_new(domain, "theme-library-row.js"), &g_eval_plain};
+  MonoObject *exc = nullptr;
+  mono_runtime_invoke(g_eval_script, executor, args, &exc);
+  if (exc) {
+    MonoString *error = mono_object_to_string(exc, nullptr);
+    zt_log("js: library row update threw: %.300s", Mono_to_String(error).c_str());
+  }
+}
+
 void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
   if (g_quit)
     return g_run_script_orig(self, bundle);
@@ -3371,6 +3423,7 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
     g_sent_name.clear(); /* the new Home context has no name yet */
     g_sent_data.clear();
     g_watch_trophy_game = false;
+    g_home_row_games.clear();
     if (user != g_home_trophy_user) {
       g_home_trophy_user = user;
       g_hub_trophy_req.clear();
@@ -3392,9 +3445,11 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
       mono_gchandle_free(g_hub_executor_handle);
     g_hub_executor_handle = mono_gchandle_new(self, true);
     g_hub_executor = self;
-    hub_id = remember_hub_executor(self, user);
+    hub_id = remember_hub_executor(self, user, ContextApp::GameHub);
   } else if (app && strcmp(app, "media") == 0) {
-    hub_id = remember_hub_executor(self, user, true);
+    hub_id = remember_hub_executor(self, user, ContextApp::MediaHub);
+  } else if (app && strcmp(app, "library") == 0) {
+    hub_id = remember_hub_executor(self, user, ContextApp::Library);
   }
   if (app)
     eval_theme(self, app, hub_id, user);
@@ -3824,6 +3879,24 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
     if (text.rfind("THEME-GAMES ", 0) == 0) {
       std::lock_guard<std::mutex> lock(g_name_lock);
       g_games = text.substr(12);
+      return;
+    }
+    if (text.rfind("THEME-HOME-ROW ", 0) == 0) {
+      if (!home_executor_here())
+        return;
+      std::lock_guard<std::mutex> lock(g_name_lock);
+      const std::string prefix = "THEME-HOME-ROW " + std::to_string(g_home_trophy_user) + ":";
+      if (g_home_trophy_user >= 0 && text.rfind(prefix, 0) == 0) {
+        const std::string ids = text.substr(prefix.size());
+        if (library_row_ids_valid(ids))
+          g_home_row_games = ids;
+      }
+      return;
+    }
+    if (text.rfind("THEME-ROW-ASK ", 0) == 0) {
+      const size_t sp = text.find(' ', 14);
+      if (sp != std::string::npos)
+        deliver_library_row((unsigned)strtoul(text.c_str() + 14, nullptr, 10), text.substr(sp + 1));
       return;
     }
     if (text.rfind("THEME-TROPHY-ASK ", 0) == 0) {
