@@ -579,6 +579,16 @@
     tileAnimAll: false,      /* not an option any more: always false (set after THEME) (false) */
     tileAnimAllMax: 6,       /* at most this many tiles move at once (the focused one always) (6) */
     videoResourceTry: '',    /* decoder type every video asks: '' = auto (fullHD first; UHD only if a video bigger than 1920x1080 fails there), 'fullHD', 'UHD', 'none' ('') */
+    fpsOverlay: false,       /* show only the ShellUI frame rate on the Home (false) */
+    fpsStyle: 'badge',       /* FPS counter as text, a filled badge, or an outline ('badge') */
+    fpsX: 1728,              /* FPS counter: distance from the left (1728) */
+    fpsY: 1008,              /* FPS counter: distance from the top (1008) */
+    fpsFontSize: 24,         /* FPS counter text size (24) */
+    fpsFontStyle: 'bold',    /* FPS counter text style ('bold') */
+    fpsColor: '#ffffff',     /* FPS text and outline colour ('#ffffff') */
+    fpsBgColor: '#000000',   /* FPS badge colour ('#000000') */
+    fpsBgOpacity: 0.55,      /* FPS badge opacity (0.55) */
+    fpsTenths: false,        /* show the frame rate with one decimal place (false) */
     debugOverlay: false,     /* debug panel on the Home: fps, memory, mono, CPU, temperatures... (like Aniketos' OSD) (false) */
     debugX: 60,              /* debug panel: distance from the left of the screen (60) */
     debugY: 60,              /* debug panel: distance from the top of the screen (60) */
@@ -9987,25 +9997,25 @@
     return nameAnim('theme-fake-anim', text, el);
   }
 
-  /* ---- debug panel (Experimental, debugOverlay) ----
+  /* ---- Home stats overlays ----
      Like the fake title, drawn by the Home in its front layer at its own
-     place (debugX/Y). About once a second the Home prints "THEME-STATS";
+     place. Once a second the Home asks for either all debug stats or FPS;
      ZhiThemes answers with __ztStats(json) (zt_stats.cpp: ShellUI fps,
      console RAM/VRAM, ShellUI free memory, mono heap, CPU use, CPU/SoC
      temperature, fan, uptime, injections into this ShellUI). A number the
      console does not give is left out. */
   var statsListeners = [];
-  if (APP === 'home' && THEME.debugOverlay) {
+  if (APP === 'home' && (THEME.debugOverlay || (!PLAIN && THEME.fpsOverlay))) {
     globalThis.__ztStats = function (text) {
       try { T.stats = JSON.parse(String(text)); } catch (e) { return; }
-      if (!T.done['debug stats']) done('debug stats: ' + String(text).slice(0, 200));
+      if (THEME.debugOverlay && !T.done['debug stats']) done('debug stats: ' + String(text).slice(0, 200));
       statsListeners.forEach(function (f) { try { f(); } catch (e) {} });
     };
     setInterval(function () {
       try {
         var AS = T.rn && T.rn.AppState;
         if (AS && /background/i.test(String(AS.currentState || ''))) return;
-        console.log('THEME-STATS');
+        console.log(THEME.debugOverlay ? 'THEME-STATS' : 'THEME-FPS');
       } catch (e) {}
     }, 1000);
   }
@@ -10049,8 +10059,8 @@
     return out;
   }
   T.debugLines = debugLines;
-  function DebugPanel() {
-    var React = T.React, rn = T.rn;
+  function useHomeStats() {
+    var React = T.React;
     var tick = React.useState(0)[1];
     React.useEffect(function () {
       var f = function () { tick(function (n) { return n + 1; }); };
@@ -10060,7 +10070,11 @@
         if (i >= 0) statsListeners.splice(i, 1);
       };
     }, []);
-    var lines = debugLines(T.stats), size = fontSize(THEME.debugFontSize || 24);
+    return T.stats;
+  }
+  function DebugPanel() {
+    var React = T.React, rn = T.rn;
+    var lines = debugLines(useHomeStats()), size = fontSize(THEME.debugFontSize || 24);
     var text = { color: THEME.debugColor || '#ffffff' };
     if (size) text.fontSize = size;
     var a = Math.max(0, Math.min(1, THEME.debugBgOpacity == null ? 0.55 : +THEME.debugBgOpacity || 0));
@@ -10076,6 +10090,28 @@
     if (!T.done['debug panel']) done('debug panel at ' + box.left + ',' + box.top);
     return React.createElement(rn.View, { pointerEvents: 'none', style: ZT_SCREEN },
       React.createElement(rn.View, { style: box }, kids));
+  }
+  function FpsCounter() {
+    var React = T.React, rn = T.rn, stats = useHomeStats();
+    if (!stats || typeof stats.fps !== 'number' || !isFinite(stats.fps)) return null;
+    var color = THEME.fpsColor || '#ffffff';
+    var text = merge({ color: color }, fontStyle(THEME.fpsFontStyle));
+    var size = fontSize(THEME.fpsFontSize || 24);
+    if (size) text.fontSize = size;
+    var box = { position: 'absolute', left: Number(THEME.fpsX) || 0, top: Number(THEME.fpsY) || 0 };
+    var background = null;
+    if (THEME.fpsStyle === 'badge' || THEME.fpsStyle === 'outline') {
+      merge(box, { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10 });
+      if (THEME.fpsStyle === 'outline') merge(box, { borderWidth: 2, borderColor: color });
+      else background = React.createElement(rn.View, { style: {
+        position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: 10,
+        backgroundColor: THEME.fpsBgColor || '#000000',
+        opacity: Math.max(0, Math.min(1, Number(THEME.fpsBgOpacity) || 0))
+      } });
+    }
+    return React.createElement(rn.View, { pointerEvents: 'none', style: ZT_SCREEN },
+      React.createElement(rn.View, { style: box }, background,
+        React.createElement(rn.Text, { numberOfLines: 1, style: text }, stats.fps.toFixed(THEME.fpsTenths ? 1 : 0) + ' FPS')));
   }
 
   /* a selected folder hides its hub page (and with it the game title):
@@ -12855,6 +12891,8 @@
         /* the debug panel, over everything */
         if (THEME.debugOverlay && T.React && APP === 'home' && typeof T.React.useState === 'function')
           front.push(T.React.createElement(DebugPanel, { key: 'theme-debug-panel' }));
+        if (THEME.fpsOverlay && !PLAIN && T.React && APP === 'home' && typeof T.React.useState === 'function')
+          front.push(T.React.createElement(FpsCounter, { key: 'theme-fps-counter' }));
         /* Options > ZhiThemes > About: the Ko-fi QR code (null while closed) */
         if (APP === 'home' && !PLAIN && T.React && typeof T.React.useState === 'function')
           front.push(T.React.createElement(AboutQr, { key: 'theme-about-qr' }));

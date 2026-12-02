@@ -4064,19 +4064,22 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       deliver_hub_data();
       return;
     }
-    /* the debug panel (debugOverlay) asks about once a second, from
-       the Home's own thread: the numbers go back with __ztStats(json) */
-    if (text == "THEME-STATS") {
+    /* The FPS counter and debug panel receive samples on the Home's thread. */
+    const bool fps_only = text == "THEME-FPS";
+    if (fps_only || text == "THEME-STATS") {
       MonoObject *executor = home_executor_here();
       if (!executor || !g_eval_script)
         return;
+      const std::string json = zt_stats_json(fps_only);
       const std::string src = "globalThis.__ztStats && globalThis.__ztStats('" +
-                              js_quote(zt_stats_json()) + "');";
+                              js_quote(json) + "');";
       MonoDomain *domain = mono_domain_get();
       void *args[3] = {mono_string_new(domain, src.c_str()),
                        mono_string_new(domain, "theme-stats.js"), &g_eval_plain};
       MonoObject *exc = nullptr;
       mono_runtime_invoke(g_eval_script, executor, args, &exc);
+      if (fps_only)
+        return;
       static int logged = 0;
       if (exc) {
         if (logged++ < 3) {
@@ -4084,7 +4087,7 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
           zt_log("js: stats delivery threw: %.300s", Mono_to_String(et).c_str());
         }
       } else if (logged++ < 1) {
-        zt_log("js: stats delivered to Home: %.300s", zt_stats_json().c_str());
+        zt_log("js: stats delivered to Home: %.300s", json.c_str());
       }
       return;
     }

@@ -6,10 +6,9 @@ under the terms of the GNU General Public License as published by the
 Free Software Foundation; either version 3, or (at your option) any
 later version. See LICENSE and NOTICE.  */
 
-/* numbers for the debug panel (theme.js debugOverlay, Experimental).
-   The Home prints "THEME-STATS" about once a second while the panel is on;
-   homeui_js_inject.cpp answers with zt_stats_json() on the Home's thread.
-   Nothing here runs while the panel is off (except the frame counter).
+/* Numbers for the FPS counter and debug panel. The Home requests a sample
+   about once a second while either overlay is on. The FPS-only request
+   reads the frame counter without collecting other telemetry.
 
    Sources (as AniketosHEN telemetry / OnionHEN overlay, GPL-3):
    - fps: ShellUI frames (PUI Application.Update) per second
@@ -171,6 +170,7 @@ std::string g_last;
 double g_last_at = 0;
 uint64_t g_frames_prev = 0;
 double g_frames_prev_at = 0;
+double g_fps = -1;
 
 } // namespace
 
@@ -203,18 +203,24 @@ std::string zt_stats_memory_line() {
   return line;
 }
 
-std::string zt_stats_json() {
+std::string zt_stats_json(bool fps_only) {
   std::lock_guard<std::mutex> lock(g_lock);
   const double at = now_s();
   /* one sample per 0.8 s whatever asks */
-  if (!g_last.empty() && at - g_last_at < 0.8)
+  if (!fps_only && !g_last.empty() && at - g_last_at < 0.8)
     return g_last;
   std::string out = "{";
-  const uint64_t frames = g_frames.load(std::memory_order_relaxed);
-  if (g_frames_prev_at > 0 && at > g_frames_prev_at)
-    add(out, "fps", (frames - g_frames_prev) / (at - g_frames_prev_at));
-  g_frames_prev = frames;
-  g_frames_prev_at = at;
+  if (g_frames_prev_at <= 0 || at - g_frames_prev_at >= 0.8) {
+    const uint64_t frames = g_frames.load(std::memory_order_relaxed);
+    if (g_frames_prev_at > 0)
+      g_fps = (frames - g_frames_prev) / (at - g_frames_prev_at);
+    g_frames_prev = frames;
+    g_frames_prev_at = at;
+  }
+  if (g_fps >= 0)
+    add(out, "fps", g_fps);
+  if (fps_only)
+    return out + '}';
 
   int total = 0, free_mb = 0;
   if (get_page_table_stats(1, 1, &total, &free_mb) == 0 && total > 0 && free_mb >= 0 && free_mb <= total) {

@@ -674,6 +674,16 @@
     tileAnimAll: ['All tiles move', 'Every tile with an animated picture moves, not only the focused one (one video player each: heavy)'],
     videoResourceTry: ['Video decoder', 'Experimental: the decoder type every video asks the PS5 for. Auto = FullHD first; the 4K decoder (UHD) only when FullHD cannot play a big video. Asking UHD while another app holds it makes the PS5 show "Stopping Features"'],
     tileAnimAllMax: ['Most at once', 'At most this many tiles move at once (the focused one always)'],
+    fpsOverlay: ['Show FPS', 'Shows the ShellUI frame rate on the Home. Drag the counter in the Screen tab to move it.'],
+    fpsStyle: ['Style', ''],
+    fpsX: ['X', 'Distance from the left of the screen'],
+    fpsY: ['Y', 'Distance from the top of the screen'],
+    fpsFontSize: ['Text size', ''],
+    fpsFontStyle: ['Font style', ''],
+    fpsColor: ['Text and outline colour', ''],
+    fpsBgColor: ['Badge colour', ''],
+    fpsBgOpacity: ['Badge opacity', ''],
+    fpsTenths: ['Show tenths', 'Display one decimal place'],
     debugOverlay: ['Debug panel', 'Experimental: a box on the Home with live numbers (ShellUI fps, console RAM/VRAM, ShellUI free memory, mono, CPU use, temperatures, fan, uptime, loads). Move it in the Screen tab'],
     debugX: ['Panel X', 'Distance from the left of the screen'],
     debugY: ['Panel Y', 'Distance from the top of the screen'],
@@ -1561,6 +1571,7 @@
     /* Experimental */
     tileAnimAllMax: [1, 12, 1, ''], debugFontSize: [12, 48, 1, 'px'], debugBgOpacity: [0, 1, 0.05, '%', 'No box'],
     debugX: [0, 1920, 1, 'px'], debugY: [0, 1080, 1, 'px'],
+    fpsX: [0, 1920, 1, 'px'], fpsY: [0, 1080, 1, 'px'], fpsFontSize: [12, 60, 1, 'px'], fpsBgOpacity: [0, 1, 0.05, '%'],
     /* Misc */
     deco4Size: [16, 160, 1, 'px'], deco4Opacity: [0, 1, 0.05, '%'], deco4X: [0, 1920, 1, 'px'], deco4Y: [0, 1080, 1, 'px'],
     deco3Size: [16, 160, 1, 'px'], deco3Opacity: [0, 1, 0.05, '%'], deco3X: [0, 1920, 1, 'px'], deco3Y: [0, 1080, 1, 'px'],
@@ -2083,7 +2094,7 @@
       bsend.title = f.key === 'wallpaper' || f.key === 'sysBg' ? '.png or .jpg, 1920×1080, or an .mp4 video' : '.png or .jpg, 1920×1080';
       bsend.onclick = function () { bgUploadKey = f.key; document.getElementById('ps5bgfile').click(); };
       ctl.appendChild(bsend);
-    } else if (/Align$|^elementFont$|^systemFont(Bold|Italic|BoldItalic|Missing)?$|^footerIcon\d$|^bgGradientCurve$|^bgShade$|^wallpaperVideoFit$|^videoResourceTry$|^foldersBg$|^folders(Vertical|Horizontal)$|^focusShape$|^tileReflectionFlip$|^titleMode$|^ownClockLang$|^animNamesStyle$|^particlesStyle$|^padInfoBattery$/.test(f.key)) {
+    } else if (/Align$|^elementFont$|^systemFont(Bold|Italic|BoldItalic|Missing)?$|^footerIcon\d$|^bgGradientCurve$|^bgShade$|^wallpaperVideoFit$|^videoResourceTry$|^foldersBg$|^folders(Vertical|Horizontal)$|^focusShape$|^tileReflectionFlip$|^titleMode$|^ownClockLang$|^animNamesStyle$|^particlesStyle$|^padInfoBattery$|^fpsStyle$/.test(f.key)) {
       var sel = document.createElement('select');
       sel.className = 'btn';
       var now = f.value.slice(1, -1);
@@ -2109,6 +2120,8 @@
         ? [['center', 'Centered (fill, crop)'], ['stretch', 'Stretch']]
         : f.key === 'videoResourceTry'
         ? [['', 'Auto (FullHD first)'], ['fullHD', 'FullHD'], ['UHD', 'UHD (4K)'], ['none', 'No type']]
+        : f.key === 'fpsStyle'
+        ? [['text', 'Text only'], ['badge', 'Filled badge'], ['outline', 'Outline']]
         : f.key === 'bgShade'
         ? [['', 'PS5 (ellipse)'], ['flat', 'Flat'], ['none', 'Off']]
         : f.key === 'bgGradientCurve'
@@ -5836,6 +5849,8 @@
     /* the debug panel (Experimental) */
     { id: 'debugPanel', name: 'Debug panel', app: 'home', toggle: 'debugOverlay',
       mx: 'debugX', my: 'debugY', extra: ['debugFontSize', 'debugColor', 'debugBgOpacity', 'debugRow', 'debugItems'] },
+    { id: 'fpsCounter', name: 'FPS counter', app: 'home', toggle: 'fpsOverlay',
+      mx: 'fpsX', my: 'fpsY', extra: ['fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths'] },
     /* the game logo box (boxKey: logoX/Y/Width/Height) */
     { id: 'logo', name: 'Game logo', app: 'home', toggle: 'logoOn', boxKey: 'logo',
       mx: 'logoX', my: 'logoY', growW: 'logoWidth', growH: 'logoHeight',
@@ -6278,6 +6293,11 @@
       var dfs = num(c.debugFontSize) || 24, dn = String(c.debugItems || 'fps ram vram shell mono cpu temp fan up loads videos').split(/[\s,;]+/).filter(Boolean).length;
       var drow = c.debugRow === true || c.debugRow === 'true';
       return { b: [num(c.debugX), num(c.debugY), drow ? Math.min(1800, dn * dfs * 7) : dfs * 13, (drow ? 1 : dn + 2) * dfs * 1.3 + 20], measured: false };
+    }
+    if (e.id === 'fpsCounter') {
+      var fs = num(c.fpsFontSize) || 24, framed = c.fpsStyle !== 'text', outline = c.fpsStyle === 'outline' ? 4 : 0;
+      return { b: [num(c.fpsX), num(c.fpsY), Math.round(fs * (c.fpsTenths ? 4.5 : 3.5)) + (framed ? 24 : 0) + outline,
+                   Math.round(fs * 1.3) + (framed ? 12 : 0) + outline], measured: false };
     }
     if (e.id === 'fakeTitle') {
       var cl = num(c.nameCopyFontSize) || 54;
@@ -6967,7 +6987,7 @@
                     ['Footer & boxes', ['footer', 'box1', 'box2', 'box3']],
                     ['Icons only to see', ['deco1', 'deco2', 'deco3', 'deco4']],
                     ['Whole screen', VIRT.map(function (m) { return m.id; })],
-                    ['Experimental', ['debugPanel']]];
+                    ['Experimental', ['fpsCounter', 'debugPanel']]];
       var c0 = v.cur;
       GROUPS.forEach(function (g) {
         p.insertAdjacentHTML('beforeend', '<h4>' + g[0] + '</h4>');
@@ -7353,6 +7373,7 @@
                       'animFolders', 'animFolderClose', 'animToast', 'animFav', 'animInfo', 'animButtons', 'animationSpeed']]
     ],
     experimental: [
+      ['FPS counter', ['fpsOverlay', 'fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths', 'fpsX', 'fpsY']],
       ['Debug panel', ['debugOverlay', 'debugItems', 'debugRow', 'debugFontSize', 'debugColor', 'debugBgOpacity', 'debugX', 'debugY']],
       ['For developers', ['screenDump']]
     ],
@@ -7524,6 +7545,9 @@
   };
   /* Experimental */
   DEPENDS.tileAnimAllMax = function (c) { return c.tileAnimAll; };
+  dependAll(['fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsTenths', 'fpsX', 'fpsY'],
+            function (c) { return c.fpsOverlay; });
+  dependAll(['fpsBgColor', 'fpsBgOpacity'], function (c) { return c.fpsOverlay && c.fpsStyle === 'badge'; });
   dependAll(['debugItems', 'debugRow', 'debugFontSize', 'debugColor', 'debugBgOpacity', 'debugX', 'debugY'],
             function (c) { return c.debugOverlay; });
   /* Misc: footer, animations */
