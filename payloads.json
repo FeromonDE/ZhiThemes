@@ -63,6 +63,36 @@
       "min_fw": "1.00",
       "max_fw": "13.60",
       "icon_key": "kstuff-ng"
+    },
+    {
+      "id": "gtavi-unlockfps",
+      "name": "GTA VI FPS Unlocker",
+      "filename": "GTAVI.UnlockFPS.elf",
+      "url": "https://github.com/HSgod/ps5-fpsunlocker-gta6/releases/download/v1.30/GTAVI.UnlockFPS_v1.30.elf",
+      "description": "GTA VI FPS unlocker for PS5 and PS5 Pro with adjustable rendering resolution, 120 Hz support and experimental frame generation.",
+      "version": "v1.30",
+      "last_update": "2026-12-01",
+      "category": "Game Mods",
+      "checksum": "bd29e3fda4bad8d009454e6490350ad32db6410a3f77d6514d9e242d6df10dd0",
+      "author": "HSgod",
+      "icon_key": "gtavi-unlockfps",
+      "details_url": "https://github.com/HSgod/ps5-fpsunlocker-gta6/releases/tag/v1.30",
+      "source": "https://github.com/HSgod/ps5-fpsunlocker-gta6"
+    },
+    {
+      "id": "vi-patch",
+      "name": "VI-Patch",
+      "filename": "vi-patch.elf",
+      "url": "https://github.com/ZiZc3/VI-Patch/releases/download/v1.9.1/vi-patch.elf",
+      "description": "GTA VI PS5 runtime patches including FPS, graphics, camera, weather and custom radio. Do not combine with other overlapping FPS patches or VI-Patch XML.",
+      "version": "v1.9.1",
+      "last_update": "2026-12-02",
+      "category": "Game Mods",
+      "checksum": "38334bccd19fa12fe86b430b41873c0c635ec558c51f3ff53f03a487fa48eb2b",
+      "author": "ZiZc3",
+      "icon_key": "vi-patch",
+      "details_url": "https://github.com/ZiZc3/VI-Patch/releases/tag/v1.9.1",
+      "source": "https://github.com/ZiZc3/VI-Patch"
     }
   ]
 }
