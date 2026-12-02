@@ -31,6 +31,36 @@
       "details_url": "https://raw.githubusercontent.com/FeromonDE/PS5-Playtime-Control/a2408a5c724ae24591993a3647f5e4f4bc3f69b6/README.md",
       "source": "https://github.com/FeromonDE/PS5-Playtime-Control",
       "icon_key": "ps5-playtime-control"
+    },
+    {
+      "id": "garlic-savemgr",
+      "name": "Garlic Save Manager",
+      "filename": "garlic-savemgr.elf",
+      "url": "https://github.com/earthonion/garlic-savemgr/releases/download/v2.0.2/garlic-savemgr.elf",
+      "description": "PS5 save manager with embedded web UI for browsing, backup and restore.",
+      "version": "v2.0.2",
+      "last_update": "2026-11-27",
+      "category": "Utilities & Tools",
+      "checksum": "b1d8c2b4f8f3f97273a774e4efeda32273ede6217de1be171c816224b98ac277",
+      "author": "earthonion",
+      "details_url": "https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.2",
+      "source": "https://github.com/earthonion/garlic-savemgr/releases"
+    },
+    {
+      "id": "kstuff-ng",
+      "name": "KStuff-NG",
+      "filename": "kstuff-ng.elf",
+      "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.02/kstuff.elf",
+      "description": "KStuff-NG for PS5. See the upstream release notes for firmware compatibility.",
+      "version": "v1.02",
+      "last_update": "2026-12-02",
+      "category": "System & Jailbreak",
+      "checksum": "8c98e80dd2d8f36aadec31cfffc6cd11ca461e8fe5d12c14c4fc8d352d881b3c",
+      "author": "EchoStretch",
+      "details_url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.02",
+      "source": "https://github.com/EchoStretch/kstuff-ng/releases",
+      "min_fw": "1.00",
+      "max_fw": "13.60"
     }
   ]
 }
