@@ -136,7 +136,7 @@ jobs:
               version='0.1.1-alpha.468',
               last_update='2026-12-02',
               checksum=checksum,
-              details_url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/f09ce0ec83bbdac8543245503c15719a067a81d9/README.md',
+              details_url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/3570e4d89638231260c7ed1268212213b05de58d/README.md',
           )
           manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
           print('ZhiThemes build 468 SHA-256:', checksum)

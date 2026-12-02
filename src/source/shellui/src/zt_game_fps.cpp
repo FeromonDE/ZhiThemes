@@ -41,7 +41,7 @@ std::atomic<bool> g_enabled{false};
 std::atomic<bool> g_stopping{false}, g_has_widget{false};
 std::mutex g_reading_lock;
 Reading g_reading;
-Settings g_settings{};
+Settings g_game_fps_settings{};
 Clock::time_point g_seen{};
 MonoObject *g_panel = nullptr, *g_label = nullptr;
 uint32_t g_panel_handle = 0, g_label_handle = 0;
@@ -106,19 +106,19 @@ bool create_widget(const char *value, bool display) {
   MonoObject *root = game_root();
   if (!root || !mono_gchandle_new || !mono_gchandle_free || !pui_class("Label"))
     return false;
-  const bool outline = g_settings.style == "outline";
-  const bool framed = outline || g_settings.style == "badge";
+  const bool outline = g_game_fps_settings.style == "outline";
+  const bool framed = outline || g_game_fps_settings.style == "badge";
   const float padding = framed ? 8.0f : 0.0f;
-  const float width = g_settings.size * (display ? 9.5f : 4.5f) + 2 * padding;
-  const float height = g_settings.size * 1.4f + 2 * padding;
-  const float x = std::min(g_settings.x, 1920.0f - width);
-  const float y = std::min(g_settings.y, 1080.0f - height);
-  const Color fill = g_settings.style == "badge" ? g_settings.background : Color{};
+  const float width = g_game_fps_settings.size * (display ? 9.5f : 4.5f) + 2 * padding;
+  const float height = g_game_fps_settings.size * 1.4f + 2 * padding;
+  const float x = std::min(g_game_fps_settings.x, 1920.0f - width);
+  const float y = std::min(g_game_fps_settings.y, 1080.0f - height);
+  const Color fill = g_game_fps_settings.style == "badge" ? g_game_fps_settings.background : Color{};
   MonoObject *panel = make_panel(x, y, width, height, fill);
-  MonoObject *font = CreateUIFont(g_settings.size, g_settings.font_style, g_settings.font_style & 1 ? 700 : 400);
+  MonoObject *font = CreateUIFont(g_game_fps_settings.size, g_game_fps_settings.font_style, g_game_fps_settings.font_style & 1 ? 700 : 400);
   if (!panel || !font)
     return false;
-  const Color text = g_settings.text;
+  const Color text = g_game_fps_settings.text;
   MonoObject *label = CreateLabel("zt-game-fps", padding, padding, value, font,
                                   0, 0, text.r, text.g, text.b, text.a);
   if (!label)
@@ -161,7 +161,7 @@ void zt_game_fps_apply(const std::string &theme, bool theme_enabled) {
   const int style = (font.find("bold") != std::string::npos ? 1 : 0) |
                     (font.find("italic") != std::string::npos ? 2 : 0);
   const float alpha = std::clamp(zt_theme_number(theme, "fpsBgOpacity", .55), 0.0, 1.0);
-  g_settings = {
+  g_game_fps_settings = {
       static_cast<float>(std::clamp(zt_theme_number(theme, "fpsX", 1728), 0.0, 1920.0)),
       static_cast<float>(std::clamp(zt_theme_number(theme, "fpsY", 1008), 0.0, 1080.0)),
       static_cast<int>(std::clamp(zt_theme_number(theme, "fpsFontSize", 24), 12.0, 60.0)), style,
@@ -237,7 +237,7 @@ void zt_game_fps_tick() {
     return;
   g_seen = reading.at;
   char label[32];
-  std::snprintf(label, sizeof(label), g_settings.tenths ? "%.1f %s" : "%.0f %s", reading.fps,
+  std::snprintf(label, sizeof(label), g_game_fps_settings.tenths ? "%.1f %s" : "%.0f %s", reading.fps,
                 reading.display ? "FPS (display)" : "FPS");
   if (g_panel && g_widget_display != reading.display)
     remove_widget();
