@@ -21,6 +21,7 @@ along with this program; see the file COPYING. If not, see
 #include "defs.h"
 #include "external_symbols.hpp"
 #include "homeui_js_inject.hpp"
+#include "zt_game_fps.hpp"
 #include "homeui_top_nav_patch.hpp"
 #include "ipc.hpp"
 #include "plugin_ui_bridge_client.hpp"
@@ -1317,6 +1318,7 @@ int zhithemes_main(pid_t pid, uint64_t old_authid, const OrbisKernelSwVersion &s
       zt_log_box_sync(); /* flight recorder to the disk */
     }
     theme_watch_trophy_game();
+    zt_game_fps_sample();
     zt_log_home_watch(); /* a reload with no theme.js in the Home (stuck JS thread) */
     if (s % 60 == 0) {
       zt_log_usb_check();

@@ -674,7 +674,8 @@
     tileAnimAll: ['All tiles move', 'Every tile with an animated picture moves, not only the focused one (one video player each: heavy)'],
     videoResourceTry: ['Video decoder', 'Experimental: the decoder type every video asks the PS5 for. Auto = FullHD first; the 4K decoder (UHD) only when FullHD cannot play a big video. Asking UHD while another app holds it makes the PS5 show "Stopping Features"'],
     tileAnimAllMax: ['Most at once', 'At most this many tiles move at once (the focused one always)'],
-    fpsOverlay: ['Show FPS', 'Shows the ShellUI frame rate on the Home. Drag the counter in the Screen tab to move it.'],
+    fpsOverlay: ['Show FPS on Home', 'Shows the ShellUI frame rate. Drag the counter in Screen to move it.'],
+    gameFpsOverlay: ['Show FPS in games', 'Uses the same style and position. When only display timing is available, the counter is labelled FPS (display).'],
     fpsStyle: ['Style', ''],
     fpsX: ['X', 'Distance from the left of the screen'],
     fpsY: ['Y', 'Distance from the top of the screen'],
@@ -5850,7 +5851,7 @@
     { id: 'debugPanel', name: 'Debug panel', app: 'home', toggle: 'debugOverlay',
       mx: 'debugX', my: 'debugY', extra: ['debugFontSize', 'debugColor', 'debugBgOpacity', 'debugRow', 'debugItems'] },
     { id: 'fpsCounter', name: 'FPS counter', app: 'home', toggle: 'fpsOverlay',
-      mx: 'fpsX', my: 'fpsY', extra: ['fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths'] },
+      mx: 'fpsX', my: 'fpsY', extra: ['gameFpsOverlay', 'fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths'] },
     /* the game logo box (boxKey: logoX/Y/Width/Height) */
     { id: 'logo', name: 'Game logo', app: 'home', toggle: 'logoOn', boxKey: 'logo',
       mx: 'logoX', my: 'logoY', growW: 'logoWidth', growH: 'logoHeight',
@@ -6447,6 +6448,7 @@
     return e.free ? !!c[e.free] : e.toggle ? !c[e.toggle] : false;
   }
   function hidden(e, c) {
+    if (e.id === 'fpsCounter') return !c.fpsOverlay && !c.gameFpsOverlay;
     if (e.toggle && !c[e.toggle]) return true;
     if (e.id === 'footerBgEl' && !c.footer) return true;
     if (e.id === 'title' && c.__mode === 'none') return true;
@@ -7373,7 +7375,7 @@
                       'animFolders', 'animFolderClose', 'animToast', 'animFav', 'animInfo', 'animButtons', 'animationSpeed']]
     ],
     experimental: [
-      ['FPS counter', ['fpsOverlay', 'fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths', 'fpsX', 'fpsY']],
+      ['FPS counter', ['fpsOverlay', 'gameFpsOverlay', 'fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsBgColor', 'fpsBgOpacity', 'fpsTenths', 'fpsX', 'fpsY']],
       ['Debug panel', ['debugOverlay', 'debugItems', 'debugRow', 'debugFontSize', 'debugColor', 'debugBgOpacity', 'debugX', 'debugY']],
       ['For developers', ['screenDump']]
     ],
@@ -7546,8 +7548,8 @@
   /* Experimental */
   DEPENDS.tileAnimAllMax = function (c) { return c.tileAnimAll; };
   dependAll(['fpsStyle', 'fpsFontSize', 'fpsFontStyle', 'fpsColor', 'fpsTenths', 'fpsX', 'fpsY'],
-            function (c) { return c.fpsOverlay; });
-  dependAll(['fpsBgColor', 'fpsBgOpacity'], function (c) { return c.fpsOverlay && c.fpsStyle === 'badge'; });
+            function (c) { return c.fpsOverlay || c.gameFpsOverlay; });
+  dependAll(['fpsBgColor', 'fpsBgOpacity'], function (c) { return (c.fpsOverlay || c.gameFpsOverlay) && c.fpsStyle === 'badge'; });
   dependAll(['debugItems', 'debugRow', 'debugFontSize', 'debugColor', 'debugBgOpacity', 'debugX', 'debugY'],
             function (c) { return c.debugOverlay; });
   /* Misc: footer, animations */

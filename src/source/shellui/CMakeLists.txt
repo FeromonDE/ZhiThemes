@@ -117,6 +117,7 @@ if(ZT_SLIM_MODULE)
 		${D_SRC}/zt_sgdb.cpp
 		${D_SRC}/zt_sysicons.cpp
 		${D_SRC}/zt_stats.cpp
+		${D_SRC}/zt_game_fps.cpp
 		${D_SRC}/zt_storage.cpp
 		${D_SRC}/zt_theme_json.cpp
 		${D_SRC}/zt_install.cpp
@@ -132,6 +133,7 @@ if(ZT_SLIM_MODULE)
 else()
 	target_sources(zt_shellui PRIVATE ${SrcFiles})
 endif()
+target_sources(zt_shellui PRIVATE "${PROJECT_ROOT}/libonion_fps/source/fps_dce.cpp")
 # every KERNEL_DLSYM pointer must be defined in the module (see
 # source/zhithemes/check_dlsym.py); otherwise the build stops here
 find_program(ZT_LLVM_NM NAMES llvm-nm HINTS "${PS5_PAYLOAD_SDK}/bin" /usr/lib/llvm-18/bin)

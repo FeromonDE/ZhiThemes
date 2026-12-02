@@ -23,7 +23,7 @@ const char *dce_sample_status_name(DceSampleStatus status);
 
 class DceSource {
 public:
-  DceSource() = default;
+  explicit DceSource(bool quiet = false) : quiet_(quiet) {}
   DceSource(const DceSource &) = delete;
   DceSource &operator=(const DceSource &) = delete;
   ~DceSource();
@@ -47,6 +47,7 @@ private:
   bool unavailable_ = false;
   bool logged_fail_ = false;
   bool logged_abi_ = false;
+  bool quiet_;
 };
 
 } // namespace fps

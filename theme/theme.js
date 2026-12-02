@@ -580,6 +580,7 @@
     tileAnimAllMax: 6,       /* at most this many tiles move at once (the focused one always) (6) */
     videoResourceTry: '',    /* decoder type every video asks: '' = auto (fullHD first; UHD only if a video bigger than 1920x1080 fails there), 'fullHD', 'UHD', 'none' ('') */
     fpsOverlay: false,       /* show only the ShellUI frame rate on the Home (false) */
+    gameFpsOverlay: false,   /* show FPS on the game layer with the same counter style (false) */
     fpsStyle: 'badge',       /* FPS counter as text, a filled badge, or an outline ('badge') */
     fpsX: 1728,              /* FPS counter: distance from the left (1728) */
     fpsY: 1008,              /* FPS counter: distance from the top (1008) */

@@ -19,6 +19,7 @@ later version. See LICENSE and NOTICE.  */
 #include "zt_brand.hpp"
 #include "zt_log.hpp"
 #include "zt_stats.hpp"
+#include "zt_game_fps.hpp"
 #include "theme_default_js.hpp"
 #include "theme_web.hpp"
 #include "zt_mosaic.hpp"
@@ -2595,6 +2596,7 @@ void native_theme_tick() {
   apply_focus_color(script);
   apply_system_font(script);
   zt_native_apply(script);
+  zt_game_fps_apply(script, enabled);
   g_native_themed = enabled;
 }
 
@@ -4355,6 +4357,7 @@ void theme_tick() {
   tokens_refresh_tick();
   rename_tick();
   zt_native_tick();
+  zt_game_fps_tick();
   zt_power_tick();
 }
 
@@ -4504,6 +4507,7 @@ void theme_status(int *hooks, int *doubles) {
 
 /* hooks pass straight through from now on, then are swapped back out */
 int theme_unload() {
+  zt_game_fps_stop();
   g_quit = true;
   zt_native_unload();
   /* libScePsm must not point at names in this module once it is gone */

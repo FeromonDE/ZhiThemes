@@ -6,7 +6,12 @@
 #include <cerrno>
 #include <cstring>
 #include <fcntl.h>
+#if defined(ZHITHEMES) && ZHITHEMES
+/* ShellUI resolves this symbol into a function pointer during startup. */
+extern int (*ioctl)(int, int, void *);
+#else
 #include <sys/ioctl.h>
+#endif
 #include <unistd.h>
 
 namespace onion {
@@ -88,14 +93,15 @@ bool DceSource::open() {
     last_errno_ = err;
     if (err == EPERM || err == EACCES || err == ENOENT)
       unavailable_ = true;
-    if (!logged_fail_) {
+    if (!quiet_ && !logged_fail_) {
       LOG_WARN("fps: open /dev/dce failed: %s", std::strerror(err));
       logged_fail_ = true;
     }
     return false;
   }
   last_errno_ = 0;
-  LOG_INFO("fps: /dev/dce opened (scanout)");
+  if (!quiet_)
+    LOG_INFO("fps: /dev/dce opened (scanout)");
   return true;
 }
 
@@ -121,7 +127,16 @@ bool DceSource::sample(uint64_t *count, DceSampleStatus *status) {
     arg.selector = kArg0;
     arg.mask = kArg1;
     arg.output = reinterpret_cast<uint64_t>(out);
+#if defined(ZHITHEMES) && ZHITHEMES
+    if (!ioctl) {
+      errno = ENOSYS;
+      return -1;
+    }
+    using NativeIoctl = int (*)(int, unsigned long, ...);
+    return reinterpret_cast<NativeIoctl>(ioctl)(fd_, request, &arg);
+#else
     return ioctl(fd_, request, &arg);
+#endif
   };
 
   unsigned long request =
@@ -144,7 +159,7 @@ bool DceSource::sample(uint64_t *count, DceSampleStatus *status) {
       set_status(status, DceSampleStatus::IoctlFailed);
       return false;
     }
-    if (!logged_fail_) {
+    if (!quiet_ && !logged_fail_) {
       LOG_WARN("fps: ioctl(0x80308217) failed: %s", std::strerror(err));
       logged_fail_ = true;
     }
@@ -154,7 +169,7 @@ bool DceSource::sample(uint64_t *count, DceSampleStatus *status) {
   }
 
   request_abi_ = request == kDceIoctlPhu ? 2 : 1;
-  if (!logged_abi_) {
+  if (!quiet_ && !logged_abi_) {
     LOG_INFO("fps: /dev/dce ioctl active abi=%s arg_bytes=%u out_bytes=%u",
              request_abi_name(), static_cast<unsigned>(sizeof(DceIoctlArg)),
              static_cast<unsigned>(sizeof(out)));
