@@ -40,10 +40,12 @@ jobs:
           specs = {
               "garlic-savemgr": ("earthonion/garlic-savemgr", "garlic-savemgr.elf"),
               "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
+              "gtavi-unlockfps": ("HSgod/ps5-fpsunlocker-gta6", "GTAVI.UnlockFPS_{tag}.elf"),
+              "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
           }
           changed = False
           errors = []
-          for identity, (repo, filename) in specs.items():
+          for identity, (repo, filename_template) in specs.items():
               try:
                   rows = [p for p in catalog["payloads"] if p.get("id") == identity]
                   if len(rows) != 1:
@@ -60,6 +62,7 @@ jobs:
                   published = [r for r in releases if not r.get("draft") and r.get("published_at")]
                   candidates = []
                   for r in published:
+                      filename = filename_template.format(tag=r["tag_name"])
                       assets = [a for a in r.get("assets", []) if a.get("name") == filename
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if len(assets) == 1:
@@ -68,6 +71,7 @@ jobs:
                       raise ValueError("No matching published release asset")
                   release, asset = max(candidates, key=lambda pair: pair[0]["published_at"])
                   tag = release["tag_name"]
+                  filename = filename_template.format(tag=tag)
                   date = release["published_at"][:10]
                   old = next((r for r in published if r["tag_name"] == row.get("version")), None)
                   if old and release["published_at"] < old["published_at"]:
