@@ -1,0 +1,121 @@
+name: Refresh external payload catalog
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/refresh-payload-catalog.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh-external-payload-catalog
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout catalog branch
+        uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          sparse-checkout: payloads.json
+          sparse-checkout-cone-mode: false
+      - name: Check official releases and refresh manifest
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re, urllib.request, urllib.parse
+          from pathlib import Path
+
+          path = Path("payloads.json")
+          catalog = json.loads(path.read_text(encoding="utf-8"))
+          specs = {
+              "garlic-savemgr": ("earthonion/garlic-savemgr", "garlic-savemgr.elf"),
+              "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
+          }
+          changed = False
+          errors = []
+          for identity, (repo, filename) in specs.items():
+              try:
+                  rows = [p for p in catalog["payloads"] if p.get("id") == identity]
+                  if len(rows) != 1:
+                      raise ValueError("Expected exactly one catalog entry")
+                  row = rows[0]
+                  request = urllib.request.Request(
+                      f"https://api.github.com/repos/{repo}/releases?per_page=100",
+                      headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
+                               "Accept": "application/vnd.github+json",
+                               "X-GitHub-Api-Version": "2022-11-28",
+                               "User-Agent": "FeromonDE-Payload-Catalog"})
+                  with urllib.request.urlopen(request, timeout=30) as response:
+                      releases = json.load(response)
+                  published = [r for r in releases if not r.get("draft") and r.get("published_at")]
+                  candidates = []
+                  for r in published:
+                      assets = [a for a in r.get("assets", []) if a.get("name") == filename
+                                and a.get("state") == "uploaded" and a.get("size", 0) > 0]
+                      if len(assets) == 1:
+                          candidates.append((r, assets[0]))
+                  if not candidates:
+                      raise ValueError("No matching published release asset")
+                  release, asset = max(candidates, key=lambda pair: pair[0]["published_at"])
+                  tag = release["tag_name"]
+                  date = release["published_at"][:10]
+                  old = next((r for r in published if r["tag_name"] == row.get("version")), None)
+                  if old and release["published_at"] < old["published_at"]:
+                      continue
+                  if not old and tag != row.get("version") and date <= row.get("last_update", ""):
+                      print(f"{identity}: refusing possible downgrade")
+                      continue
+                  url = asset["browser_download_url"]
+                  expected = f"https://github.com/{repo}/releases/download/"
+                  if not url.lower().startswith(expected.lower()):
+                      raise ValueError("Unexpected download URL")
+                  if urllib.parse.unquote(url.rsplit("/", 1)[-1]) != filename:
+                      raise ValueError("Unexpected asset filename")
+                  digest = asset.get("digest") or ""
+                  if not re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest):
+                      raise ValueError("No trusted SHA-256 digest; keeping current entry")
+                  updated = dict(row)
+                  updated.update(version=tag, last_update=date, url=url,
+                                 checksum=digest[7:].lower(), details_url=release["html_url"])
+                  if identity == "kstuff-ng" and tag != row.get("version"):
+                      notes = release.get("body") or ""
+                      match = re.search(r"firmware\s+(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)", notes, re.I)
+                      updated.pop("min_fw", None)
+                      updated.pop("max_fw", None)
+                      if match:
+                          updated.update(min_fw=match[1], max_fw=match[2])
+                  if updated != row:
+                      row.clear()
+                      row.update(updated)
+                      changed = True
+                      print(f"{identity}: updated to {tag}")
+                  else:
+                      print(f"{identity}: already current ({tag})")
+              except Exception as exc:
+                  errors.append(f"{identity}: {exc}")
+          if errors:
+              raise SystemExit("\n".join(errors))
+          if changed:
+              path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          PY
+      - name: Commit only manifest changes
+        run: |
+          git add -- payloads.json
+          if git diff --cached --quiet; then
+            echo "Catalog already current"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'catalog: refresh external payload releases'
+          git push origin HEAD:refs/heads/payload-catalog
