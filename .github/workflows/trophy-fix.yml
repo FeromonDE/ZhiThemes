@@ -1,6 +1,8 @@
 name: ZhiThemes trophy fix
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-469]
 permissions:
   contents: read
 jobs:
@@ -11,8 +13,22 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install build tools
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 cmake ninja-build python3-pyelftools librsvg2-bin unzip g++ zlib1g-dev
+          missing=0
+          for tool in clang++-18 ld.lld-18 llvm-config-18 cmake ninja unzip g++; do
+            command -v "$tool" >/dev/null || missing=1
+          done
+          if ! command -v convert >/dev/null && ! command -v rsvg-convert >/dev/null; then
+            missing=1
+          fi
+          if [ "$missing" = 1 ] || [ ! -r /usr/include/zlib.h ]; then
+            sudo apt-get -o Acquire::Retries=2 update -qq
+            sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 cmake ninja-build python3-pyelftools librsvg2-bin unzip g++ zlib1g-dev
+          fi
+          if ! python3 -c 'import elftools'; then
+            python3 -m venv "$RUNNER_TEMP/elf-tools"
+            "$RUNNER_TEMP/elf-tools/bin/python" -m pip install --disable-pip-version-check pyelftools
+            echo "$RUNNER_TEMP/elf-tools/bin" >> "$GITHUB_PATH"
+          fi
       - name: Prepare PS5 SDK
         run: |
           curl -fsSL --retry 2 https://github.com/ps5-payload-dev/sdk/releases/download/v0.45/ps5-payload-sdk.zip -o "$RUNNER_TEMP/sdk.zip"
@@ -31,6 +47,7 @@ jobs:
           node theme/test_controller_battery.js
           node theme/test_trophies.js
           node theme/test_trophies_offline.js
+          node theme/test_local_cards.js
           node theme/test_trophy_screen.js
           node theme/test_reflection.js
           node theme/test_library_layout.js
@@ -69,15 +86,82 @@ jobs:
           module = inner.read_bytes()
           assert module in outer.read_bytes()
           assert (root/'theme/theme_factory.js').read_bytes() in module
+          assert b'globalThis.__ztLocalCards = true;' in module
+          assert b'THEME-FPS' in module and b'%.1f FPS' in module
+          assert b'FPS (display)' not in module
+          assert b'Show FPS in games' in module
           assert (root/'theme/editor.html').read_bytes() in module
-          print('Verified ELF64, executable entry, embedded module, trophy fix and editor.')
+          print('Verified ELF64, executable entry, embedded module, theme and editor.')
           PY
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build462
+          name: ZhiThemes-build469
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
           retention-days: 30
           if-no-files-found: error
+
+  publish:
+    needs: elf
+    if: github.ref == 'refs/heads/build/zhithemes-469'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          path: catalog
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZhiThemes-build469
+          path: incoming/release
+      - name: Verify and publish to the Payload Manager catalog
+        run: |
+          set -euo pipefail
+          (cd incoming && sha256sum --check release/ZhiThemes.elf.sha256)
+          python3 - <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          import shutil
+
+          catalog = Path('catalog')
+          manifest = catalog / 'payloads.json'
+          data = json.loads(manifest.read_text())
+          items = [item for item in data['payloads'] if item['id'] == 'zhithemes']
+          assert len(items) == 1, 'Expected exactly one ZhiThemes catalog entry'
+          entry = items[0]
+          built = Path('incoming/release/ZhiThemes.elf')
+          dest = catalog / 'releases/469/ZhiThemes.elf'
+          checksum = sha256(built.read_bytes()).hexdigest()
+          if entry['version'] == '0.1.1-alpha.469':
+              assert entry['checksum'] == checksum and dest.is_file() and sha256(dest.read_bytes()).hexdigest() == checksum
+              raise SystemExit(0)
+          assert entry['version'] == '0.1.1-alpha.468', 'Catalog version changed before publication'
+          assert not dest.exists(), 'Build 469 already exists at the target path'
+          dest.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(built, dest)
+          entry.update(
+              url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/469/ZhiThemes.elf',
+              description='Custom themes for PS5 Home. Build 469 uses a single FPS label for the in-game counter.',
+              version='0.1.1-alpha.469',
+              last_update='2026-12-02',
+              checksum=checksum,
+              details_url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/7f3025a4e76b1d4960caf1438e9bf5c7b3259d6c/README.md',
+          )
+          manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+          print('ZhiThemes build 469 SHA-256:', checksum)
+          PY
+          git -C catalog add -- payloads.json
+          git -C catalog add -f -- releases/469/ZhiThemes.elf
+          if git -C catalog diff --cached --quiet; then
+            exit 0
+          fi
+          git -C catalog -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Publish ZhiThemes 469 with the unified FPS label'
+          git -C catalog push origin HEAD:refs/heads/payload-catalog
