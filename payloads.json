@@ -44,7 +44,8 @@
       "checksum": "b1d8c2b4f8f3f97273a774e4efeda32273ede6217de1be171c816224b98ac277",
       "author": "earthonion",
       "details_url": "https://github.com/earthonion/garlic-savemgr/releases/tag/v2.0.2",
-      "source": "https://github.com/earthonion/garlic-savemgr/releases"
+      "source": "https://github.com/earthonion/garlic-savemgr/releases",
+      "icon_key": "garlic-savemgr"
     },
     {
       "id": "kstuff-ng",
@@ -60,7 +61,8 @@
       "details_url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.02",
       "source": "https://github.com/EchoStretch/kstuff-ng/releases",
       "min_fw": "1.00",
-      "max_fw": "13.60"
+      "max_fw": "13.60",
+      "icon_key": "kstuff-ng"
     }
   ]
 }
