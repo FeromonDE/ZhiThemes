@@ -461,10 +461,8 @@ void shellui_poll_home_reload(void) {
     ReloadRNPSApp("NPXS40025"); /* Trophies */
 #if defined(ZHITHEMES) && ZHITHEMES
     /* Its bundle may already be running when the theme module starts. */
-    if (const char *control_center_id = theme_local_control_center_title_id()) {
-      zt_logl('I', "reload: requesting Control Center reload");
+    if (const char *control_center_id = theme_local_control_center_title_id())
       ReloadRNPSApp(control_center_id);
-    }
 #endif
   }
   if (!g_home_reload_pending.exchange(false, std::memory_order_acq_rel)) {

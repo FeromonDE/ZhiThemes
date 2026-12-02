@@ -765,8 +765,6 @@
 
       LocalManager.prototype = Manager.prototype;
       try { exports.default = LocalManager; } catch (e) {}
-      if (exports.default === LocalManager) log('local trophy manager ready', 'I');
-      else log('Control Center trophy manager export is read-only', 'W');
     }
 
     function findManager(receiver, module, exports, require) {
@@ -1844,7 +1842,7 @@
     return false;
   }
   function hubOnly(props, args) {
-    if (!T.rn || !T.rn.Animated || !T.rn.Animated.Text) {
+    if (keepGameTileTitleHidden() || !T.rn || !T.rn.Animated || !T.rn.Animated.Text) {
       props.style = [props.style, { opacity: 0 }];
       return;
     }
@@ -1869,6 +1867,11 @@
     if (!oldTitles()) return String(THEME.titleMode).toLowerCase();
     if (THEME.nameCopy || THEME.homeTitle) return 'fake';
     return THEME.hideTitle ? 'none' : 'game';
+  }
+  /* The embedded game hub has its own title. Restoring the Home tile name
+     over the local cards can cover the trophy summary on 13.20. */
+  function keepGameTileTitleHidden() {
+    return LOCAL_CARDS && titleMode() === 'game' && !!rowGameId(T.selectedId || T.focusedId);
   }
   /* the text of the tile title; the old Big name hid it with hideOriginalName */
   function tileTextHidden() {
@@ -3208,8 +3211,8 @@
         if (!c.transformOrigin) c.transformOrigin = 'left';
       }
       if (THEME.tileNameColor && s.tagText) s.tagText.color = THEME.tileNameColor;
-      /* a hidden tile name (text / symbol) shows again next to the small
-         tile of the hub view: done in jsx (hubOnly, platformIcon-*) */
+      /* the hidden tile name and symbol can come back in the hub view
+         (hubOnly and platformIcon-* handle the game hub's own title) */
       m('experienceTitleContainer', 'tileName');
       done('tile name');
     }
@@ -12615,13 +12618,13 @@
           children: props.children
         }, 'theme-name-hub');
       }
-      /* the PS5/PS4 symbol of the tile title. Hidden alone it goes (an
-         invisible one would leave a gap before the name); hidden with the
-         name text too, both come back in the hub view */
+      /* Remove the hidden symbol without leaving a gap. It can come back
+         with the hidden name when there is no dedicated game hub title. */
       if (APP === 'home' && ps5IconHidden() && props && typeof props === 'object' &&
           typeof props.testID === 'string' && props.testID.indexOf('platformIcon-') === 0) {
-        if (!T.done['PS5 icon']) done('PS5 icon' + (tileTextHidden() ? ' (back in the hub view)' : ''));
-        if (!tileTextHidden() || !T.rn || !T.rn.Animated) return null;
+        var restoreTileIcon = tileTextHidden() && !keepGameTileTitleHidden() && T.rn && T.rn.Animated;
+        if (!T.done['PS5 icon']) done('PS5 icon' + (restoreTileIcon ? ' (back in the hub view)' : ''));
+        if (!restoreTileIcon) return null;
         return fn(T.rn.Animated.View, { style: { opacity: hubOpacity() }, children: fn.apply(this, arguments) },
                   'theme-hub-only');
       }
