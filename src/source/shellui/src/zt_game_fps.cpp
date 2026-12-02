@@ -33,7 +33,6 @@ struct Settings {
 
 struct Reading {
   double fps = 0;
-  bool display = false;
   Clock::time_point at{};
 };
 
@@ -45,7 +44,6 @@ Settings g_game_fps_settings{};
 Clock::time_point g_seen{};
 MonoObject *g_panel = nullptr, *g_label = nullptr;
 uint32_t g_panel_handle = 0, g_label_handle = 0;
-bool g_widget_display = false;
 
 Color color(const std::string &s, Color fallback) {
   unsigned r, g, b;
@@ -102,14 +100,14 @@ void remove_widget() {
   g_has_widget.store(false);
 }
 
-bool create_widget(const char *value, bool display) {
+bool create_widget(const char *value) {
   MonoObject *root = game_root();
   if (!root || !mono_gchandle_new || !mono_gchandle_free || !pui_class("Label"))
     return false;
   const bool outline = g_game_fps_settings.style == "outline";
   const bool framed = outline || g_game_fps_settings.style == "badge";
   const float padding = framed ? 8.0f : 0.0f;
-  const float width = g_game_fps_settings.size * (display ? 9.5f : 4.5f) + 2 * padding;
+  const float width = g_game_fps_settings.size * 4.5f + 2 * padding;
   const float height = g_game_fps_settings.size * 1.4f + 2 * padding;
   const float x = std::min(g_game_fps_settings.x, 1920.0f - width);
   const float y = std::min(g_game_fps_settings.y, 1080.0f - height);
@@ -139,7 +137,6 @@ bool create_widget(const char *value, bool display) {
   Widget_Append_Child(root, panel);
   g_panel = panel;
   g_label = label;
-  g_widget_display = display;
   g_has_widget.store(true);
   return true;
 }
@@ -197,7 +194,7 @@ void zt_game_fps_sample() {
     OnionFpsSample sample{};
     if (onion_fps_read(&sample) == 0 && std::strncmp(sample.title_id, title, sizeof(sample.title_id)) == 0 &&
         std::isfinite(sample.fps) && sample.fps >= 1 && sample.fps <= 240) {
-      reading = {sample.fps, sample.source == ONION_FPS_SRC_SCANOUT, now};
+      reading = {sample.fps, now};
       previous_time = {};
     } else {
       uint64_t count = 0;
@@ -206,7 +203,7 @@ void zt_game_fps_sample() {
         if (previous_time != Clock::time_point{} && seconds >= .5 && seconds < 3 && count >= previous_count) {
           const double rate = (count - previous_count) / seconds;
           if (rate >= 1 && rate <= 240)
-            reading = {rate, true, now};
+            reading = {rate, now};
         }
         previous_count = count;
         previous_time = now;
@@ -237,15 +234,12 @@ void zt_game_fps_tick() {
     return;
   g_seen = reading.at;
   char label[32];
-  std::snprintf(label, sizeof(label), g_game_fps_settings.tenths ? "%.1f %s" : "%.0f %s", reading.fps,
-                reading.display ? "FPS (display)" : "FPS");
-  if (g_panel && g_widget_display != reading.display)
-    remove_widget();
+  std::snprintf(label, sizeof(label), g_game_fps_settings.tenths ? "%.1f FPS" : "%.0f FPS", reading.fps);
   if (g_panel) {
     if (MonoClass *klass = pui_class("Label"))
       Set_Property(klass, g_label, "Text", mono_string_new(Root_Domain, label));
   } else {
-    create_widget(label, reading.display);
+    create_widget(label);
   }
 }
 
