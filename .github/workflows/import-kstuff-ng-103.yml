@@ -1,0 +1,91 @@
+name: Import verified KStuff-NG 1.03
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/import-kstuff-ng-103.yml'
+permissions:
+  contents: write
+concurrency:
+  group: refresh-external-payload-catalog
+  cancel-in-progress: false
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          sparse-checkout: |
+            payloads.json
+            releases/kstuff-ng
+          sparse-checkout-cone-mode: false
+      - name: Import byte-identical uploaded ELF only
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, pathlib, tempfile, urllib.request, zipfile
+          expected = "49e2f929f8061e71e70cee9098c76122ef3f119bbd7d1c0f1d105ddec6c5f03f"
+          archive_sha = "c0be59b0bf627f79758c08e9aef7c1bed8d6e0a307f68752605cc8ac6f80b119"
+          archive_size = 74520568
+          url = "https://github.com/grimmtroll2285-dot/CALLiONE/releases/download/v2.0.3/CALLiONE-2.0.3-source.zip"
+          manifest = pathlib.Path("payloads.json")
+          catalog = json.loads(manifest.read_text())
+          rows = [p for p in catalog["payloads"] if p.get("id") == "kstuff-ng"]
+          if len(rows) != 1:
+              raise SystemExit("Expected one KStuff-NG entry")
+          row = rows[0]
+          if row.get("version") == "v1.03" and row.get("checksum") == expected:
+              print("Already imported")
+              raise SystemExit(0)
+          if row.get("version") != "v1.02":
+              raise SystemExit("Catalog version changed; refusing to overwrite")
+          with tempfile.TemporaryDirectory() as tmp:
+              archive = pathlib.Path(tmp) / "source.zip"
+              digest = hashlib.sha256()
+              total = 0
+              request = urllib.request.Request(url, headers={"User-Agent": "FeromonDE-Payload-Catalog"})
+              with urllib.request.urlopen(request, timeout=60) as response, archive.open("wb") as out:
+                  while chunk := response.read(1024 * 1024):
+                      total += len(chunk)
+                      if total > archive_size:
+                          raise SystemExit("Unexpected archive size")
+                      digest.update(chunk)
+                      out.write(chunk)
+              if total != archive_size or digest.hexdigest() != archive_sha:
+                  raise SystemExit("Archive verification failed")
+              with zipfile.ZipFile(archive) as source:
+                  matches = []
+                  for item in source.infolist():
+                      if not item.is_dir() and item.file_size == 2020776:
+                          data = source.read(item)
+                          if data.startswith(b"\x7fELF") and hashlib.sha256(data).hexdigest() == expected:
+                              matches.append(data)
+                  if not matches:
+                      raise SystemExit("No byte-identical copy of the user's ELF in the source archive; no changes made")
+                  data = matches[0]
+          target = pathlib.Path("releases/kstuff-ng/1.03/kstuff-ng.elf")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          target.write_bytes(data)
+          row.update(version="v1.03", last_update="2026-12-03",
+                     url="https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/kstuff-ng/1.03/kstuff-ng.elf",
+                     checksum=expected,
+                     description="User-supplied KStuff-NG 1.03 build; upstream release notes and firmware compatibility are not confirmed.",
+                     details_url="https://github.com/EchoStretch/kstuff-ng/releases")
+          row.pop("min_fw", None)
+          row.pop("max_fw", None)
+          manifest.write_text(json.dumps(catalog, indent=2, ensure_ascii=False) + "\n")
+          print("ELF SHA-256 verified against user upload")
+          PY
+      - name: Commit verified ELF and catalog
+        run: |
+          git add -- payloads.json
+          if test -f releases/kstuff-ng/1.03/kstuff-ng.elf; then
+            git add -- releases/kstuff-ng/1.03/kstuff-ng.elf
+          fi
+          if git diff --cached --quiet; then exit 0; fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'catalog: import verified user-supplied KStuff-NG 1.03'
+          git push origin HEAD:refs/heads/payload-catalog
