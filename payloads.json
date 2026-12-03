@@ -51,16 +51,18 @@
       "id": "kstuff-ng",
       "name": "KStuff-NG",
       "filename": "kstuff-ng.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/kstuff-ng/1.03/kstuff-ng.elf",
-      "description": "User-supplied KStuff-NG 1.03 build; upstream release notes and firmware compatibility are not confirmed.",
+      "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.03/kstuff.elf",
+      "description": "KStuff-NG for PS5. See the upstream release notes for firmware compatibility.",
       "version": "v1.03",
       "last_update": "2026-12-03",
       "category": "System & Jailbreak",
-      "checksum": "49e2f929f8061e71e70cee9098c76122ef3f119bbd7d1c0f1d105ddec6c5f03f",
+      "checksum": "f14010100ae5eff5c198f28e66cbe93e5f00c6fc3a276036025ea1e414e3c701",
       "author": "EchoStretch",
-      "details_url": "https://github.com/EchoStretch/kstuff-ng/releases",
+      "details_url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.03",
       "source": "https://github.com/EchoStretch/kstuff-ng/releases",
-      "icon_key": "kstuff-ng"
+      "icon_key": "kstuff-ng",
+      "min_fw": "1.00",
+      "max_fw": "13.60"
     },
     {
       "id": "gtavi-unlockfps",
