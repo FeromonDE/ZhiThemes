@@ -25,6 +25,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: payload-catalog
+          fetch-depth: 0
           sparse-checkout: payloads.json
           sparse-checkout-cone-mode: false
       - name: Check official releases and refresh manifest
@@ -32,25 +33,27 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import json, os, re, urllib.request, urllib.parse
+          import hashlib, json, os, re, subprocess, urllib.request, urllib.parse
           from pathlib import Path
 
           path = Path("payloads.json")
           catalog = json.loads(path.read_text(encoding="utf-8"))
           specs = {
-              "garlic-savemgr": ("earthonion/garlic-savemgr", "garlic-savemgr.elf"),
               "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
-              "gtavi-unlockfps": ("HSgod/ps5-fpsunlocker-gta6", "GTAVI.UnlockFPS_{tag}.elf"),
+              "gtavi-unlockfps": ("HSgod/ps5-fpsunlocker-gta6", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
           }
-          def asset_filename(template, tag):
+          def asset_filenames(template, tag):
+              if isinstance(template, tuple):
+                  return tuple(name for part in template for name in asset_filenames(part, tag))
               if "{p2k_version}" in template:
-                  match = re.fullmatch(r"v?(\d+(?:\.\d+)+)-p2k\.(\d+)", tag)
+                  match = re.fullmatch(r"v?(\d+(?:\.\d+)+)-p2k(?:\.(\d+))?", tag)
                   if not match:
-                      return None
-                  return template.format(p2k_version=match[1] + "." + match[2])
-              return template.format(tag=tag)
+                      return ()
+                  version = match[1] + ("." + match[2] if match[2] else "")
+                  return (template.format(p2k_version=version),)
+              return (template.format(tag=tag),)
 
           changed = False
           errors = []
@@ -71,10 +74,10 @@ jobs:
                   published = [r for r in releases if not r.get("draft") and r.get("published_at")]
                   candidates = []
                   for r in published:
-                      filename = asset_filename(filename_template, r["tag_name"])
-                      if filename is None:
+                      filenames = asset_filenames(filename_template, r["tag_name"])
+                      if not filenames:
                           continue
-                      assets = [a for a in r.get("assets", []) if a.get("name") == filename
+                      assets = [a for a in r.get("assets", []) if a.get("name") in filenames
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if len(assets) == 1:
                           candidates.append((r, assets[0]))
@@ -82,7 +85,7 @@ jobs:
                       raise ValueError("No matching published release asset")
                   release, asset = max(candidates, key=lambda pair: pair[0]["published_at"])
                   tag = release["tag_name"]
-                  filename = asset_filename(filename_template, tag)
+                  filename = asset["name"]
                   date = release["published_at"][:10]
                   old = next((r for r in published if r["tag_name"] == row.get("version")), None)
                   if old and release["published_at"] < old["published_at"]:
@@ -102,13 +105,17 @@ jobs:
                   updated = dict(row)
                   updated.update(version=tag, last_update=date, url=url,
                                  checksum=digest[7:].lower(), details_url=release["html_url"])
-                  if identity == "kstuff-ng" and tag != row.get("version"):
+                  if identity == "gtavi-unlockfps" and filename.startswith("ViceTuner_"):
+                      updated.update(name="ViceTuner", description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
+                  if identity == "kstuff-ng" and (tag != row.get("version") or url != row.get("url") or digest[7:].lower() != row.get("checksum")):
                       notes = release.get("body") or ""
                       match = re.search(r"firmware\s+(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)", notes, re.I)
                       updated.pop("min_fw", None)
                       updated.pop("max_fw", None)
                       if match:
                           updated.update(min_fw=match[1], max_fw=match[2])
+                  if identity == "kstuff-ng-p2k" and tag != row.get("version"):
+                      updated["description"] = "Pharaoh2k's startup-optimized KStuff-NG fork. See upstream release notes for changes and firmware compatibility."
                   if updated != row:
                       row.clear()
                       row.update(updated)
@@ -116,6 +123,48 @@ jobs:
                       print(f"{identity}: updated to {tag}")
                   else:
                       print(f"{identity}: already current ({tag})")
+              except Exception as exc:
+                  errors.append(f"{identity}: {exc}")
+          # These two projects publish their own binaries directly in payload-catalog.
+          # Only select files already committed to that branch; never build from source here.
+          tree_paths = subprocess.check_output(["git", "ls-tree", "-r", "--name-only", "HEAD", "releases"], text=True).splitlines()
+          local_specs = {
+              "zhithemes": (r"releases/(\d+)/ZhiThemes\.elf", r"0\.1\.1-alpha\.(\d+)", lambda m: "0.1.1-alpha." + m[1]),
+              "ps5-playtime-control": (r"releases/playtime-control/(\d+)\.(\d+)\.(\d+)/PS5Playtime\.elf", r"(\d+)\.(\d+)\.(\d+)", lambda m: ".".join(m.groups())),
+          }
+          for identity, (file_pattern, version_pattern, make_version) in local_specs.items():
+              try:
+                  rows = [p for p in catalog["payloads"] if p.get("id") == identity]
+                  if len(rows) != 1:
+                      raise ValueError("Expected exactly one catalog entry")
+                  row = rows[0]
+                  current = re.fullmatch(version_pattern, row.get("version", ""))
+                  if not current:
+                      raise ValueError("Unrecognized local catalog version; refusing downgrade")
+                  candidates = [(m, p) for p in tree_paths if (m := re.fullmatch(file_pattern, p))]
+                  if not candidates:
+                      raise ValueError("No published catalog ELF")
+                  match, filename = max(candidates, key=lambda pair: tuple(map(int, pair[0].groups())))
+                  if tuple(map(int, match.groups())) < tuple(map(int, current.groups())):
+                      print(f"{identity}: refusing possible downgrade")
+                      continue
+                  data = subprocess.check_output(["git", "show", "HEAD:" + filename])
+                  if not data.startswith(b"\x7fELF"):
+                      raise ValueError("Invalid ELF header")
+                  digest = hashlib.sha256(data).hexdigest()
+                  version = make_version(match)
+                  if version == row.get("version") and digest == row.get("checksum"):
+                      print(f"{identity}: already current ({version})")
+                      continue
+                  date = subprocess.check_output(["git", "log", "-1", "--format=%cs", "HEAD", "--", filename], text=True).strip()
+                  if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", date):
+                      raise ValueError("No publication date")
+                  row.update(version=version, last_update=date, checksum=digest,
+                             url="https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/" + filename)
+                  if identity == "zhithemes":
+                      row["description"] = "Custom themes for PS5 Home. Catalog build " + match[1] + "."
+                  changed = True
+                  print(f"{identity}: updated to {version}")
               except Exception as exc:
                   errors.append(f"{identity}: {exc}")
           if errors:
