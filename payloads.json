@@ -93,6 +93,21 @@
       "icon_key": "vi-patch",
       "details_url": "https://github.com/ZiZc3/VI-Patch/releases/tag/v1.9.1",
       "source": "https://github.com/ZiZc3/VI-Patch"
+    },
+    {
+      "id": "kstuff-ng-p2k",
+      "name": "KStuff-NG P2K",
+      "filename": "kstuff-ng-p2k.elf",
+      "url": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/download/v1.03-p2k.3/kstuff-ng-p2k-1.03.3.elf",
+      "description": "Pharaoh2k's startup-optimized KStuff-NG fork. v1.03-p2k.3 restores the upstream quiet window to improve Rest Mode resume stability on FW 12.xx.",
+      "version": "v1.03-p2k.3",
+      "last_update": "2026-12-03",
+      "category": "System & Jailbreak",
+      "checksum": "7cccad586bfccdb76e57192623bca2e851a80fe9f6d3ef344475abbe13fe5e82",
+      "author": "Pharaoh2k",
+      "icon_key": "kstuff-ng",
+      "details_url": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/tag/v1.03-p2k.3",
+      "source": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases"
     }
   ]
 }
