@@ -40,9 +40,18 @@ jobs:
           specs = {
               "garlic-savemgr": ("earthonion/garlic-savemgr", "garlic-savemgr.elf"),
               "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
+              "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
               "gtavi-unlockfps": ("HSgod/ps5-fpsunlocker-gta6", "GTAVI.UnlockFPS_{tag}.elf"),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
           }
+          def asset_filename(template, tag):
+              if "{p2k_version}" in template:
+                  match = re.fullmatch(r"v?(\d+(?:\.\d+)+)-p2k\.(\d+)", tag)
+                  if not match:
+                      return None
+                  return template.format(p2k_version=match[1] + "." + match[2])
+              return template.format(tag=tag)
+
           changed = False
           errors = []
           for identity, (repo, filename_template) in specs.items():
@@ -62,7 +71,9 @@ jobs:
                   published = [r for r in releases if not r.get("draft") and r.get("published_at")]
                   candidates = []
                   for r in published:
-                      filename = filename_template.format(tag=r["tag_name"])
+                      filename = asset_filename(filename_template, r["tag_name"])
+                      if filename is None:
+                          continue
                       assets = [a for a in r.get("assets", []) if a.get("name") == filename
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if len(assets) == 1:
@@ -71,7 +82,7 @@ jobs:
                       raise ValueError("No matching published release asset")
                   release, asset = max(candidates, key=lambda pair: pair[0]["published_at"])
                   tag = release["tag_name"]
-                  filename = filename_template.format(tag=tag)
+                  filename = asset_filename(filename_template, tag)
                   date = release["published_at"][:10]
                   old = next((r for r in published if r["tag_name"] == row.get("version")), None)
                   if old and release["published_at"] < old["published_at"]:
