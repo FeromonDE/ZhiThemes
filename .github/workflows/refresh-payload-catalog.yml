@@ -2,7 +2,7 @@ name: Refresh external payload catalog
 
 on:
   schedule:
-    - cron: '17 * * * *'
+    - cron: '15,45 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
