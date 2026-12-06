@@ -21,7 +21,7 @@ The first time, ZhiThemes creates `/data/ZhiThemes/` and starts **off** (*PS5 de
 
 ZhiThemes lives in memory. After a reboot the PS5 is stock again: send `ZhiThemes.elf` again (or add it to your autoload). Your theme and files stay in `/data/ZhiThemes/`.
 
-If ShellUI stays running in rest mode, the theme stays loaded. If the system replaces ShellUI, ZhiThemes waits for the system to return to its working state and for the current ShellUI to become ready before loading the theme again. If the watcher cannot confirm a wake after a detected standby transition, it keeps waiting. You can send the ELF manually once the console and Home are awake.
+If ShellUI stays running in rest mode, the theme stays loaded. If the system replaces ShellUI, ZhiThemes waits in the background for the system to wake and for the new ShellUI to be ready. If a game is still open, the watcher waits for Home to come to the foreground before loading the theme again. The game can stay open throughout. Manual loads also wait for Home when a game is running.
 
 ## Fork updates
 
