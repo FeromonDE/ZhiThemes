@@ -1051,8 +1051,10 @@ void ZT_OnRender_Hook(MonoObject *instance) {
   zt_stats_frame(); /* ShellUI fps for the debug panel */
   if (!theme_quitting()) {
     zt_power_sample();
-    shellui_poll_home_reload();
-    theme_tick();
+    if (zt_power_theme_ready()) {
+      shellui_poll_home_reload();
+      theme_tick();
+    }
   }
   g_zt_render_orig(instance);
 }
@@ -1317,12 +1319,15 @@ int zhithemes_main(pid_t pid, uint64_t old_authid, const OrbisKernelSwVersion &s
       zt_power_watch();  /* rest mode / waking up -> A line (fsync) */
       zt_log_box_sync(); /* flight recorder to the disk */
     }
-    theme_watch_trophy_game();
-    zt_game_fps_sample();
-    zt_log_home_watch(); /* a reload with no theme.js in the Home (stuck JS thread) */
+    const bool ready = zt_power_theme_ready();
+    if (ready)
+      theme_watch_trophy_game();
+    zt_game_fps_sample(ready);
+    if (ready)
+      zt_log_home_watch(); /* a reload with no theme.js in the Home (stuck JS thread) */
     if (s % 60 == 0) {
       zt_log_usb_check();
-      if (zt_power_state() == 0)
+      if (ready)
         zt_memory_log(pid, "minute");
     }
   }

@@ -37,6 +37,7 @@ host_scene.cpp). */
 #include "hooked_funcs.hpp"
 
 #include <atomic>
+#include <chrono>
 #include <mutex>
 #include <ctype.h>
 #include <stdio.h>
@@ -198,6 +199,8 @@ int focus_layer() {
 }
 
 std::atomic<int> g_power_state{0};
+std::atomic<int64_t> g_theme_resume_after_ms{0};
+constexpr int64_t kThemeWakeDelayMs = 3000;
 
 /* ---- the stage, the view and the player (pinned handles) */
 uint32_t g_stage = 0, g_view = 0, g_player = 0;
@@ -564,6 +567,11 @@ void set_stage(MonoObject *panel, float opacity, bool keep_visible = false) {
 
 bool zt_mp4_size(const char *path, int *width, int *height) { return mp4_video_size(path, width, height); }
 
+int64_t theme_power_clock_ms() {
+  using namespace std::chrono;
+  return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
+
 /* Only the ShellUI update thread reads the managed PowerManager. */
 void zt_power_sample() {
   static bool tried = false;
@@ -582,11 +590,18 @@ void zt_power_sample() {
     return;
   int32_t v = 0;
   mono_field_static_get_value(vtable, field, &v);
-  g_power_state.store(v, std::memory_order_relaxed);
+  if (v == 0 && zt_power_state() != 0)
+    g_theme_resume_after_ms.store(theme_power_clock_ms() + kThemeWakeDelayMs, std::memory_order_relaxed);
+  g_power_state.store(v, std::memory_order_release);
 }
 
 int zt_power_state() {
-  return g_power_state.load(std::memory_order_relaxed);
+  return g_power_state.load(std::memory_order_acquire);
+}
+
+bool zt_power_theme_ready() {
+  return zt_power_state() == 0 &&
+         theme_power_clock_ms() >= g_theme_resume_after_ms.load(std::memory_order_relaxed);
 }
 
 void zt_power_watch() {
@@ -833,6 +848,7 @@ void zt_sys_video_tick() {}
 void zt_sys_video_library_ping() {}
 void zt_power_sample() {}
 int zt_power_state() { return 0; }
+bool zt_power_theme_ready() { return true; }
 void zt_power_watch() {}
 
 #endif

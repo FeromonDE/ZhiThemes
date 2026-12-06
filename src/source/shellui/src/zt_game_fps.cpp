@@ -168,14 +168,14 @@ void zt_game_fps_apply(const std::string &theme, bool theme_enabled) {
   g_enabled.store(true);
 }
 
-void zt_game_fps_sample() {
+void zt_game_fps_sample(bool power_ready) {
   static onion::fps::DceSource counter(true);
   static int last_app = -1;
   static uint64_t previous_count = 0;
   static Clock::time_point previous_time{};
   int app = -1;
   char title[256] = {};
-  if (g_enabled.load() && !g_stopping.load() && sceSystemServiceGetAppIdOfRunningBigApp &&
+  if (power_ready && g_enabled.load() && !g_stopping.load() && sceSystemServiceGetAppIdOfRunningBigApp &&
       sceSystemServiceGetAppTitleId) {
     const int id = sceSystemServiceGetAppIdOfRunningBigApp();
     if (id >= 0 && sceSystemServiceGetAppTitleId(id, title) == 0 &&

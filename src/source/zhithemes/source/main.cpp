@@ -1286,9 +1286,11 @@ int main() {
     const pid_t now = onion_find_pid("SceShellUI");
     if (now <= 0)
       continue;
-    if (recovering_from_rest && !home_ready_for_theme_load()) {
+    if (now == shellui && !recovering_from_rest)
+      continue;
+    if (!home_ready_for_theme_load()) {
       if (now != shellui && !waiting_for_home) {
-        logf("rest mode: waiting in the background for Home; leaving the game running");
+        logf("reload: waiting in the background for Home; leaving the game running");
         waiting_for_home = true;
       }
       continue;
@@ -1299,7 +1301,7 @@ int main() {
       continue;
     }
     if (waiting_for_home) {
-      logf("rest mode: Home is visible; checking ShellUI readiness");
+      logf("reload: Home is ready; checking ShellUI readiness");
       waiting_for_home = false;
     }
     logf("SceShellUI changed %d -> %d", shellui, now);
@@ -1388,7 +1390,7 @@ int main() {
     }
     /* The game may have returned to the foreground during the readiness
        delay. Leave the reload pending for the next return to Home. */
-    if (recovering_from_rest && !home_ready_for_theme_load()) {
+    if (!home_ready_for_theme_load()) {
       shellui = 0;
       last_restart = 0;
       continue;

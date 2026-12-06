@@ -20,5 +20,7 @@ void zt_power_tick();
 void zt_power_sample();
 /* Last state sampled by the update thread (0 = running). No Mono call. */
 int zt_power_state();
+/* Safe to resume theme updates after the last observed power transition. */
+bool zt_power_theme_ready();
 /* Module thread: log transitions from the cached state. */
 void zt_power_watch();
