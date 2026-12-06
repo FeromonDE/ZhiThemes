@@ -374,12 +374,14 @@ bool wait_for_rest_transition(bool &waited) {
   }
 }
 
-/* A game can still be the running Big App when the Home is in front.
-   The first word of the system UI status distinguishes those two cases. */
-bool home_ready_for_theme_load() {
+enum class ThemeLoadSource { Manual, Automatic };
+
+/* During wake, the game service can briefly report no app. Automatic reloads
+   need a positive Home status even when a game ID is unavailable. */
+bool home_ready_for_theme_load(ThemeLoadSource source) {
   if (daemon_power_state_is_sleeping())
     return false;
-  if (sceSystemServiceGetAppIdOfRunningBigApp() < 0)
+  if (source == ThemeLoadSource::Manual && sceSystemServiceGetAppIdOfRunningBigApp() < 0)
     return true;
 
   constexpr uint32_t kHomeUiStatus = 0x20010;
@@ -394,7 +396,7 @@ bool home_ready_for_theme_load() {
 bool wait_for_home_at_start() {
   bool waiting = false;
   while (still_the_watcher()) {
-    if (home_ready_for_theme_load())
+    if (home_ready_for_theme_load(ThemeLoadSource::Manual))
       return true;
     if (!waiting)
       logf("start: waiting in the background for Home before loading ZhiThemes");
@@ -1206,7 +1208,7 @@ int main() {
       return 1;
     }
     replace_module = false;
-  } while (!home_ready_for_theme_load() || onion_find_pid("SceShellUI") != shellui);
+  } while (!home_ready_for_theme_load(ThemeLoadSource::Manual) || onion_find_pid("SceShellUI") != shellui);
   /* Explicit startup supersedes a previous standby marker. A running
      module had its hooks removed before we reached this point. */
   unlink(ZT_WATCHER_REST);
@@ -1286,24 +1288,19 @@ int main() {
     const pid_t now = onion_find_pid("SceShellUI");
     if (now <= 0)
       continue;
-    if (now == shellui && !recovering_from_rest)
-      continue;
-    if (!home_ready_for_theme_load()) {
-      if (now != shellui && !waiting_for_home) {
-        logf("reload: waiting in the background for Home; leaving the game running");
-        waiting_for_home = true;
-      }
-      continue;
-    }
     if (now == shellui) {
-      recovering_from_rest = false;
+      if (resumed)
+        logf("rest mode: ShellUI pid %d survived; keeping the loaded module", now);
       waiting_for_home = false;
       continue;
     }
-    if (waiting_for_home) {
-      logf("reload: Home is ready; checking ShellUI readiness");
-      waiting_for_home = false;
+    if (!home_ready_for_theme_load(ThemeLoadSource::Automatic)) {
+      if (!waiting_for_home)
+        logf("reload: waiting for confirmed Home before loading into ShellUI pid %d", now);
+      waiting_for_home = true;
+      continue;
     }
+    waiting_for_home = false;
     logf("SceShellUI changed %d -> %d", shellui, now);
     shellui = now;
     calm_since = time(nullptr);
@@ -1390,13 +1387,14 @@ int main() {
     }
     /* The game may have returned to the foreground during the readiness
        delay. Leave the reload pending for the next return to Home. */
-    if (!home_ready_for_theme_load()) {
+    if (!home_ready_for_theme_load(ThemeLoadSource::Automatic)) {
       shellui = 0;
       last_restart = 0;
       continue;
     }
     if (onion_find_pid("SceShellUI") != shellui)
       continue;
+    logf("reload: Home confirmed for ShellUI pid %d", shellui);
     (void)inject(shellui);
     recovering_from_rest = false;
   }
