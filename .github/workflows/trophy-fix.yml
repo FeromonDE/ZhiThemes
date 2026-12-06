@@ -1,6 +1,8 @@
 name: ZhiThemes trophy fix
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-470]
 permissions:
   contents: read
 jobs:
@@ -75,7 +77,7 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build462
+          name: ZhiThemes-build470
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
