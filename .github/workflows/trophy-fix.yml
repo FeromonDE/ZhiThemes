@@ -1,85 +1,68 @@
-name: ZhiThemes trophy fix
+name: Publish ZhiThemes 470
 on:
-  workflow_dispatch:
   push:
     branches: [build/zhithemes-470]
 permissions:
-  contents: read
+  actions: read
+  contents: write
 jobs:
-  elf:
+  publish:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Install build tools
-        run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 cmake ninja-build python3-pyelftools librsvg2-bin unzip g++ zlib1g-dev
-      - name: Prepare PS5 SDK
-        run: |
-          curl -fsSL --retry 2 https://github.com/ps5-payload-dev/sdk/releases/download/v0.45/ps5-payload-sdk.zip -o "$RUNNER_TEMP/sdk.zip"
-          unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP"
-          curl -fsSL --retry 2 https://github.com/ps5-payload-dev/pacbrew-repo/releases/download/v0.41.1/ps5-payload-dev.tar.gz -o "$RUNNER_TEMP/ports.tar.gz"
-          tar -xzf "$RUNNER_TEMP/ports.tar.gz" -C "$RUNNER_TEMP/ps5-payload-sdk" --strip-components=2 opt/ps5-payload-sdk/target/user/homebrew
-          echo "PS5_PAYLOAD_SDK=$RUNNER_TEMP/ps5-payload-sdk" >> "$GITHUB_ENV"
-          echo "LLVM_CONFIG=/usr/bin/llvm-config-18" >> "$GITHUB_ENV"
-      - name: Test theme
-        run: |
-          clang++-18 -std=c++11 theme/test_dump_bundle.cpp -o "$RUNNER_TEMP/test_dump_bundle"
-          "$RUNNER_TEMP/test_dump_bundle"
-          clang++-18 -std=c++11 -Isrc/third_party/cjson theme/test_title_names.cpp src/third_party/cjson/cJSON.cpp -o "$RUNNER_TEMP/test_title_names"
-          "$RUNNER_TEMP/test_title_names"
-          node --check theme/theme.js
-          node theme/test_controller_battery.js
-          node theme/test_trophies.js
-          node theme/test_trophies_offline.js
-          node theme/test_trophy_screen.js
-          node theme/test_reflection.js
-          node theme/test_library_layout.js
-          node theme/test_library_installed.js
-          node theme/test_editor_safety.js
-          python3 theme/test_io_safety.py
-          python3 theme/test_theme_migration.py
-          for app in home hub settings trophy; do
-            THEME_APP="$app" HARNESS_HOOKS=1 HARNESS_ANIM=1 node theme/theme_harness.js theme/theme.js > "$RUNNER_TEMP/harness.json"
-            python3 -c 'import json,sys; assert json.load(open(sys.argv[1]))["errors"] == 0' "$RUNNER_TEMP/harness.json"
-          done
-      - name: Build only ZhiThemes ELF
-        run: |
-          export PATH="/usr/lib/llvm-18/bin:$PS5_PAYLOAD_SDK/bin:/usr/bin:$PATH"
-          python3 theme/make_factory.py theme/theme.js theme/theme_factory.js
-          python3 theme/gen_theme_header.py theme/theme_factory.js src/source/shellui/include/theme_default_js.hpp kThemeDefaultJs
-          python3 theme/gen_theme_header.py theme/editor.html src/source/shellui/include/theme_web_page.hpp kThemeWebPage
-          python3 theme/gen_particles_header.py theme/particles src/source/shellui/include/zt_particle_textures.hpp
-          "$PS5_PAYLOAD_SDK/bin/prospero-cmake" -S src/source -B src/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-          cmake --build src/build --target zhithemes -j 2
-          mkdir -p release
-          cp src/build/bin/ZhiThemes.elf release/ZhiThemes.elf
-      - name: Verify ELF and embedded theme
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          from elftools.elf.elffile import ELFFile
-          root = Path('.')
-          outer = root/'release/ZhiThemes.elf'
-          inner = root/'src/build/bin/zt_shellui.elf'
-          for path in (outer, inner):
-              with path.open('rb') as f:
-                  elf = ELFFile(f)
-                  assert elf.elfclass == 64 and elf['e_machine'] == 'EM_X86_64'
-                  assert any(s['p_type'] == 'PT_LOAD' and s['p_flags'] & 1 and s['p_vaddr'] <= elf['e_entry'] < s['p_vaddr'] + s['p_memsz'] for s in elf.iter_segments())
-          module = inner.read_bytes()
-          assert module in outer.read_bytes()
-          assert (root/'theme/theme_factory.js').read_bytes() in module
-          assert (root/'theme/editor.html').read_bytes() in module
-          print('Verified ELF64, executable entry, embedded module, trophy fix and editor.')
-          PY
-          sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
-      - uses: actions/upload-artifact@v4
+        with:
+          ref: payload-catalog
+          path: catalog
+      - uses: actions/download-artifact@v4
         with:
           name: ZhiThemes-build470
-          path: |
-            release/ZhiThemes.elf
-            release/ZhiThemes.elf.sha256
-          retention-days: 30
-          if-no-files-found: error
+          run-id: '47624570926'
+          github-token: ${{ github.token }}
+          path: incoming/release
+      - name: Verify and publish the checked build
+        run: |
+          set -euo pipefail
+          (cd incoming && sha256sum --strict --check release/ZhiThemes.elf.sha256)
+          python3 - <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          import shutil
+
+          catalog = Path('catalog')
+          manifest = catalog / 'payloads.json'
+          data = json.loads(manifest.read_text())
+          matches = [item for item in data['payloads'] if item['id'] == 'zhithemes']
+          assert len(matches) == 1, 'Expected exactly one ZhiThemes entry'
+          entry = matches[0]
+          built = Path('incoming/release/ZhiThemes.elf')
+          dest = catalog / 'releases/470/ZhiThemes.elf'
+          checksum = sha256(built.read_bytes()).hexdigest()
+          if entry['version'] == '0.1.1-alpha.470':
+              assert entry['checksum'] == checksum and dest.is_file() and sha256(dest.read_bytes()).hexdigest() == checksum
+              raise SystemExit(0)
+          assert entry['version'] == '0.1.1-alpha.469', 'Catalog version changed before publication'
+          assert not dest.exists(), 'Build 470 is already at the target path'
+          dest.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(built, dest)
+          entry.update(
+              url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/470/ZhiThemes.elf',
+              description='Custom themes for PS5 Home. Build 470 waits for Home after rest mode while the game stays open.',
+              version='0.1.1-alpha.470',
+              last_update='2026-12-06',
+              checksum=checksum,
+              details_url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/de637492cb97aa78e6e4a14719e651723ed210f7/README.md',
+          )
+          manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+          print('ZhiThemes build 470 SHA-256:', checksum)
+          PY
+          git -C catalog add -- payloads.json
+          git -C catalog add -f -- releases/470/ZhiThemes.elf
+          if git -C catalog diff --cached --quiet; then
+            exit 0
+          fi
+          git -C catalog -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Publish verified ZhiThemes build 470 in Payload Manager catalog'
+          git -C catalog push origin HEAD:refs/heads/payload-catalog
