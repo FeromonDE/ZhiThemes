@@ -1,6 +1,8 @@
 name: ZhiThemes trophy fix
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-473]
 permissions:
   contents: read
 jobs:
@@ -75,9 +77,71 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build462
+          name: ZhiThemes-build473
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
           retention-days: 30
           if-no-files-found: error
+
+  publish:
+    needs: elf
+    permissions:
+      contents: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          path: catalog
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZhiThemes-build473
+          path: incoming/release
+      - name: Verify and publish the checked build
+        run: |
+          set -euo pipefail
+          (cd incoming && sha256sum --strict --check release/ZhiThemes.elf.sha256)
+          python3 - <<'PY'
+          from hashlib import sha256
+          import json
+          from pathlib import Path
+          import shutil
+
+          catalog = Path('catalog')
+          manifest = catalog / 'payloads.json'
+          data = json.loads(manifest.read_text())
+          matches = [item for item in data['payloads'] if item['id'] == 'zhithemes']
+          assert len(matches) == 1, 'Expected exactly one ZhiThemes entry'
+          entry = matches[0]
+          built = Path('incoming/release/ZhiThemes.elf')
+          dest = catalog / 'releases/473/ZhiThemes.elf'
+          checksum = sha256(built.read_bytes()).hexdigest()
+          if entry['version'] == '0.1.1-alpha.473':
+              assert entry['checksum'] == checksum and dest.is_file() and sha256(dest.read_bytes()).hexdigest() == checksum
+              raise SystemExit(0)
+          assert entry['version'] == '0.1.1-alpha.472', 'Catalog version changed before publication'
+          assert not dest.exists(), 'Build 473 is already at the target path'
+          dest.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(built, dest)
+          entry.update(
+              url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/473/ZhiThemes.elf',
+              description='Custom themes for PS5 Home. Build 473 prepares theme recovery before the wake splash.',
+              version='0.1.1-alpha.473',
+              last_update='2026-12-06',
+              checksum=checksum,
+              details_url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/e2fe66bd24b27f0194c3e58141357c7c6a8e6579/README.md',
+          )
+          manifest.write_text(json.dumps(data, indent=2, ensure_ascii=False) + '\n')
+          print('ZhiThemes build 473 SHA-256:', checksum)
+          PY
+          git -C catalog add -- payloads.json
+          git -C catalog add -f -- releases/473/ZhiThemes.elf
+          if git -C catalog diff --cached --quiet; then
+            exit 0
+          fi
+          git -C catalog -c user.name='github-actions[bot]' \
+            -c user.email='41898282+github-actions[bot]@users.noreply.github.com' \
+            commit -m 'Publish verified ZhiThemes build 473 in Payload Manager catalog'
+          git -C catalog push origin HEAD:refs/heads/payload-catalog
