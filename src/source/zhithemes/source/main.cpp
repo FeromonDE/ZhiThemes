@@ -618,6 +618,24 @@ bool wait_shellui_started(pid_t pid, bool require_trophy_modules = false) {
   return true;
 }
 
+/* After wake, the system's Home status can briefly appear on the wake
+   splash. Prepare the replacement ShellUI before waiting for that window. */
+bool wait_for_home_after_wake(pid_t pid) {
+  const long long fast_until = now_ms() + 20000;
+  logf("rest mode: ShellUI pid %d ready; waiting for the wake screen", pid);
+  while (still_the_watcher() && onion_find_pid("SceShellUI") == pid) {
+    if (daemon_power_state_get() != DaemonPowerState::Working)
+      return false;
+    if (home_ready_for_theme_load(ThemeLoadSource::Automatic))
+      return true;
+    if (now_ms() < fast_until)
+      usleep(200 * 1000);
+    else
+      sleep(1);
+  }
+  return false;
+}
+
 /* The PS5 web browser (a payload manager page) open while ZhiThemes goes
    into ShellUI: ShellUI froze a few ms after the module started and the
    system killed it (seen on 9.60 and 13.60, only when the ELF was sent
@@ -1294,7 +1312,7 @@ int main() {
       waiting_for_home = false;
       continue;
     }
-    if (!home_ready_for_theme_load(ThemeLoadSource::Automatic)) {
+    if (!recovering_from_rest && !home_ready_for_theme_load(ThemeLoadSource::Automatic)) {
       if (!waiting_for_home)
         logf("reload: waiting for confirmed Home before loading into ShellUI pid %d", now);
       waiting_for_home = true;
@@ -1343,6 +1361,12 @@ int main() {
       shellui = 0;
       last_restart = 0;
       recovering_from_rest = true;
+      continue;
+    }
+    if (recovering_from_rest &&
+        (!wait_shellui_started(shellui, true) || !wait_for_home_after_wake(shellui))) {
+      shellui = 0;
+      last_restart = 0;
       continue;
     }
     /* a module already answering in this ShellUI: never a second one */
@@ -1394,8 +1418,13 @@ int main() {
     }
     if (onion_find_pid("SceShellUI") != shellui)
       continue;
-    logf("reload: Home confirmed for ShellUI pid %d", shellui);
-    (void)inject(shellui);
+    logf(recovering_from_rest ? "rest mode: system screen confirmed for ShellUI pid %d"
+                              : "reload: Home confirmed for ShellUI pid %d",
+         shellui);
+    if (!inject(shellui) && recovering_from_rest) {
+      logf("rest mode: theme load failed; stopping automatic recovery");
+      return 0;
+    }
     recovering_from_rest = false;
   }
   return 0;
