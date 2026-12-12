@@ -68,16 +68,16 @@
       "id": "gtavi-unlockfps",
       "name": "ViceTuner",
       "filename": "GTAVI.UnlockFPS.elf",
-      "url": "https://github.com/HSgod/ps5-fpsunlocker-gta6/releases/download/v2.2.0/ViceTuner_v2.2.0.elf",
+      "url": "https://github.com/HSgod/ViceTuner/releases/download/v2.3.0/ViceTuner_v2.3.0.elf",
       "description": "GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.",
-      "version": "v2.2.0",
-      "last_update": "2026-12-09",
+      "version": "v2.3.0",
+      "last_update": "2026-12-11",
       "category": "Game Mods",
-      "checksum": "8a3ddf04cc24740feee3da2be12aae299b74ce308fcb3d97ab1fde409b9d9b46",
+      "checksum": "61e41f3c9a4f1509611fc8e367fc96123b9d77dabb429dfbd9eb797cefe7ac63",
       "author": "HSgod",
       "icon_key": "gtavi-unlockfps",
-      "details_url": "https://github.com/HSgod/ps5-fpsunlocker-gta6/releases/tag/v2.2.0",
-      "source": "https://github.com/HSgod/ps5-fpsunlocker-gta6"
+      "details_url": "https://github.com/HSgod/ViceTuner/releases/tag/v2.3.0",
+      "source": "https://github.com/HSgod/ViceTuner"
     },
     {
       "id": "vi-patch",
