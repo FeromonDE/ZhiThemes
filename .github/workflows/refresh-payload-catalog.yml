@@ -41,7 +41,7 @@ jobs:
           specs = {
               "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
-              "gtavi-unlockfps": ("HSgod/ps5-fpsunlocker-gta6", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
+              "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
           }
           def asset_filenames(template, tag):
@@ -106,7 +106,7 @@ jobs:
                   updated.update(version=tag, last_update=date, url=url,
                                  checksum=digest[7:].lower(), details_url=release["html_url"])
                   if identity == "gtavi-unlockfps" and filename.startswith("ViceTuner_"):
-                      updated.update(name="ViceTuner", description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
+                      updated.update(name="ViceTuner", source="https://github.com/" + repo, description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
                   if identity == "kstuff-ng" and (tag != row.get("version") or url != row.get("url") or digest[7:].lower() != row.get("checksum")):
                       notes = release.get("body") or ""
                       match = re.search(r"firmware\s+(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)", notes, re.I)
