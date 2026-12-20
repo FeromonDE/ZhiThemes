@@ -4264,7 +4264,7 @@
     if (!isRow) return;
     if (props.ref) T.switcherRef = props.ref;
     if (THEME.iconsNav || THEME.fakeTrophies) {
-      /* Preserve the native route into the hub for icons and the trophy card. */
+      /* Preserve the native route into the hub for detached icons. */
       if (!props.onDownKeyDown.__zt && !props.onDownKeyDown.__ztRowKey && !props.onDownKeyDown.__ztFavDown)
         T.hubDown = props.onDownKeyDown;
       if ((THEME.iconsNav && below) || THEME.fakeTrophies) {
@@ -9251,25 +9251,18 @@
     };
     var back = function (e) {
       if (taken(e)) return false;
-      if (pressed(e) && !focusRow()) return true;
       take(e);
+      if (pressed(e)) focusRow();
       return false;
     };
     var move = function (dir, e) {
       if (taken(e)) return false;
       if (dir !== homeTrophyDirection()) return back(e);
-      /* Down past a card below the row still reaches a visible Game Hub. */
-      if (dir === 'down' && !hubEmpty() && typeof T.hubDown === 'function') {
-        var hub = T.hubLayerRef && T.hubLayerRef.current;
-        if (!hub || typeof hub.focus !== 'function') return true;
-        take(e);
-        if (pressed(e)) {
-          try { T.hubDown({ keyEventType: 'Down' }); hub.focus(); }
-          catch (err) { log('home trophies to hub: ' + err); }
-        }
-        return false;
-      }
-      return dir === 'down' ? false : true;
+      /* End of this focus path: the Home trophy card is independent of
+         the hub. A second arrow in the same direction must not lift Home
+         into a possibly empty hub, even when some hub parts are enabled. */
+      take(e);
+      return false;
     };
     var inner = React.createElement(rn.View, {
       ref: ref, name: 'zt-home-trophy-link', focusable: typeof open === 'function',
@@ -9278,7 +9271,11 @@
       onUpKeyDown: function (e) { return move('up', e); },
       onDownKeyDown: function (e) { return move('down', e); }
     }, props.children);
-    return T.FocusLayer ? React.createElement(T.FocusLayer, { name: 'zt-home-trophy-layer' }, inner) : inner;
+    var direction = homeTrophyDirection();
+    return T.FocusLayer ? React.createElement(T.FocusLayer, {
+      name: 'zt-home-trophy-layer',
+      focusCustomSettings: { canMoveUp: direction !== 'up', canMoveDown: direction !== 'down' }
+    }, inner) : inner;
   }
   function HomeTrophies() {
     var React = T.React, rn = T.rn, Icon = iconComponent();
