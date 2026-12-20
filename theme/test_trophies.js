@@ -368,3 +368,28 @@ discovered.drain();
 assert(discovered.cachedTrophies('PPSA02530').e[1]===1,'late local service retries pending requests');
 
 console.log('Trophy regression tests passed: discovery, caching, timeouts, queue recovery, shared requests, focus order and late replies.');
+
+// Verified per-game native browse URLs survive the service and bridge.
+{
+  const ps5='pstc:browse?comm=NPWR12345_00', ps4='pstc:browse?comm=NPWR54321_00&gen=1';
+  const hub=makeHub(args=>immediate({...trophyData,trophyAppOpenUrl:args.npTitleId.startsWith('CUSA')?ps4:ps5}));
+  hub.global.__themeTrophyAsk('PPSA00001,CUSA00002');
+  assert(hub.cachedTrophies('PPSA00001').link===ps5,'PS5 link attached to its own game');
+  assert(hub.cachedTrophies('CUSA00002').link===ps4,'PS4 link attached to its own game');
+  hub.sendTrophies(trophyData,'summary');
+  assert(hub.cachedTrophies('PPSA00001').link===ps5,'summary without a link retains the same game link');
+  const nativeTitle='pstc:browse?title=CUSA00002_00&label=0&gen=1';
+  hub.state.hubContext.queryParams.titleId='CUSA00002';
+  hub.sendTrophies({...trophyData,trophyAppOpenUrl:nativeTitle},'summary');
+  assert(hub.cachedTrophies('CUSA00002').link===nativeTitle,'native title/service route retained');
+  for(const bad of ['pstc:browse','psgm:play?id=PPSA00001','pstc:browse?comm=NPWR12345_00&account=7','pstc:browse?comm=NPWR12345_00\n']) {
+    const invalid=makeHub(()=>immediate({...trophyData,trophyAppOpenUrl:bad}));
+    invalid.fetchTrophies('PPSA00001');
+    assert(!invalid.cachedTrophies('PPSA00001').link,'not a verified game-specific browse route');
+  }
+  T.focusedId='PPSA00001';T.trophyCache={};
+  receive('trophies',hub.wire.get('trophies-PPSA00001'));
+  assert(T.trophies.link===ps5,'Home receives its game URI');
+  receive('trophies-CUSA00002',hub.wire.get('trophies-CUSA00002'));
+  assert(T.trophies.link===ps5,'prefetched other title cannot replace Home target');
+}

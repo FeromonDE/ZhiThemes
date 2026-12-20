@@ -108,6 +108,16 @@ async function main(){
     const data=await h.trophyOfflineFetcher(n.api,{launchedUser:1})({npTitleId:'PPSA02530_00'});
     assert.equal(data.earnedTrophies.gold,2);assert.equal(n.calls.filter(x=>x[0]==='deleteAccessor').length,1);
   }
+  // Use the returned offline set ID, not the game's PPSA/CUSA ID or its name.
+  for(const [id,game,url] of [
+    ['20:NPWR12345_00','PPSA02530','pstc:browse?comm=NPWR12345_00'],
+    ['10:NPWR54321_00','CUSA00001','pstc:browse?comm=NPWR54321_00&gen=1'],
+    ['local-title','PPSA02530',undefined]
+  ]){
+    const h=harness(),n=native({getPlayedTitleIdListByNpTitleId:()=>[id]});
+    const data=await h.trophyOfflineFetcher(n.api,{launchedUser:1})({npTitleId:game+'_00'});
+    assert.equal(data.trophyAppOpenUrl,url);
+  }
   // An unplayed title can expose definitions and actual zero counts.
   {
     const h=harness(),n=native({getPlayedTitleIdListByNpTitleId:()=>[],getTitleRecord:()=>({numUnlockedPlatinum:0,numUnlockedGold:0,numUnlockedSilver:0,numUnlockedBronze:0,progress:0})});

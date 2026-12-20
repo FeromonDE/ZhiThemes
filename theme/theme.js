@@ -312,7 +312,7 @@
     trophiesCorners: 0,         /* corner radius of the trophies card; 0 = stock (0) */
     trophiesOpacity: 1,         /* opacity of the whole trophies card, 0-1 (1) */
     /* --- fake trophies --- */
-    fakeTrophies: false,        /* trophies of the focused game drawn by the Home, anywhere (also above the tiles); only to see (false) */
+    fakeTrophies: false,        /* trophies of the focused game drawn by the Home, anywhere (also above the tiles); opens the game trophies (false) */
     fakeTrophiesX: 1380,        /* Fake trophies: distance from the left (1380) */
     fakeTrophiesY: 150,         /* Fake trophies: distance from the top (150) */
     fakeTrophiesScale: 1,       /* Fake trophies: size, 1 = normal (1) */
@@ -3994,11 +3994,13 @@
   var rowCache = { up: new WeakMap(), down: new WeakMap() }, rowBare = {};
   function rowKey(dir, orig) {
     var cache = rowCache[dir];
+    if (orig && orig.__ztRowKey === dir) return orig;
     if (orig && cache.has(orig)) return cache.get(orig);
     if (!orig && rowBare[dir]) return rowBare[dir];
     var f = function (e) {
       keyLog('row ' + dir + (orig ? '' : ' (around)'), e);
       if (taken(e)) return false;
+      if (focusHomeTrophies(dir, e)) return false;
       if (THEME.iconsNav) {
         var fx = 172 + (THEME.rowX || 0) + (THEME.focusX || 0), y = dir === 'down' ? rowTop() : rowMid();
         var n = nearest([fx, y], dir, null, dir === 'down' ? belowRow : aboveRow);
@@ -4011,6 +4013,7 @@
       }
       return orig ? orig.apply(this, arguments) : true;
     };
+    f.__ztRowKey = dir;
     if (orig) cache.set(orig, f); else rowBare[dir] = f;
     return f;
   }
@@ -4260,15 +4263,18 @@
     }
     if (!isRow) return;
     if (props.ref) T.switcherRef = props.ref;
-    if (THEME.iconsNav) {
-      /* the row's own down (useHubViewer: to the hub), for the icons below it */
-      if (!props.onDownKeyDown.__zt) T.hubDown = props.onDownKeyDown;
-      if (below) {
-        props.onDownKeyDown = rowKey('down', props.onDownKeyDown);
+    if (THEME.iconsNav || THEME.fakeTrophies) {
+      /* Preserve the native route into the hub for icons and the trophy card. */
+      if (!props.onDownKeyDown.__zt && !props.onDownKeyDown.__ztRowKey && !props.onDownKeyDown.__ztFavDown)
+        T.hubDown = props.onDownKeyDown;
+      if ((THEME.iconsNav && below) || THEME.fakeTrophies) {
+        if (!props.onDownKeyDown.__ztFavDown)
+          props.onDownKeyDown = rowKey('down', props.onDownKeyDown);
         props.onDownKeyDown.__zt = true;
       }
-      if (above) props.onUpKeyDown = rowKey('up', typeof props.onUpKeyDown === 'function' ? props.onUpKeyDown : null);
-      if ((below || above) && !T.done['row keys']) done('row keys');
+      if ((THEME.iconsNav && above) || THEME.fakeTrophies)
+        props.onUpKeyDown = rowKey('up', typeof props.onUpKeyDown === 'function' ? props.onUpKeyDown : null);
+      if ((below || above || THEME.fakeTrophies) && !T.done['row keys']) done('row keys');
     }
     /* left on the first tile: to the icons left of the row */
     if (THEME.iconsNav) props.onLeftKeyDown = rowLeft(typeof props.onLeftKeyDown === 'function' ? props.onLeftKeyDown : null);
@@ -5536,13 +5542,14 @@
   /* down from the row into the library page */
   var favDownWraps = new WeakMap();
   function favEmptyDown(orig) {
-    if (typeof orig !== 'function') return orig;
+    if (typeof orig !== 'function' || orig.__ztFavDown) return orig;
     var w = favDownWraps.get(orig);
     if (!w) {
       w = function (e) {
         if (favEmptyNow()) { take(e); return false; }
         return orig.apply(this, arguments);
       };
+      w.__ztFavDown = true;
       favDownWraps.set(orig, w);
     }
     return w;
@@ -9199,6 +9206,80 @@
     setInterval(function () { try { console.log(THEME.fakeTrophies ? 'THEME-ASK-TROPHIES' : 'THEME-ASK'); } catch (e) {} },
                 THEME.fakeTrophies && THEME.fakeTrophiesFast !== false ? 120 : 250);
   var TROPHY_ICONS = ['trophy_grade1_platinum', 'trophy_grade2_gold', 'trophy_grade3_silver', 'trophy_grade4_bronze'];
+  /* The card is a normal Home focus target, independent of the hub layer.
+     Keep the active ref and URI together, never launch a stale game's link. */
+  function homeTrophyLink(t) {
+    if (!THEME.fakeTrophies || !trophyValue(t) || !rowGameId(t.id) || t.id !== T.focusedId ||
+        T.space === 'media' || T.trophyUser < 0 || T.qrOpen || favEmptyNow()) return '';
+    return trophyBrowseUrl(t.link);
+  }
+  function homeTrophyDirection() {
+    var px = fontSize(THEME.fakeTrophiesFontSize || 27) || 27;
+    var height = px * (THEME.fakeTrophiesProgress ? 3.8 : 2.7);
+    return THEME.fakeTrophiesY + height * (THEME.fakeTrophiesScale || 1) / 2 < rowMid() ? 'up' : 'down';
+  }
+  function focusHomeTrophies(dir, e) {
+    var target = T.homeTrophyTarget, ref = target && target.ref.current;
+    if (!ref || typeof ref.focus !== 'function' || !homeTrophyLink(target.data) ||
+        target.user !== T.trophyUser || folderIsOpen() || homeTrophyDirection() !== dir) return false;
+    if (pressed(e)) {
+      try { ref.focus(); } catch (err) { log('home trophies focus: ' + err); return false; }
+      log('home trophies focus: ' + target.data.id);
+    }
+    take(e);
+    return true;
+  }
+  function HomeTrophyLink(props) {
+    var React = T.React, rn = T.rn, t = props.data;
+    var open = T.useLink(props.link), ref = React.useRef(null);
+    var user = T.trophyUser;
+    React.useEffect(function () {
+      if (typeof open !== 'function') return;
+      var target = { data: t, ref: ref, user: user };
+      T.homeTrophyTarget = target;
+      return function () { if (T.homeTrophyTarget === target) T.homeTrophyTarget = null; };
+    }, [t, user, open]);
+    var enter = function (e) {
+      if (taken(e)) return false;
+      take(e);
+      var current = displayedTrophies(T.trophies);
+      if (!pressed(e) || user !== T.trophyUser || !homeTrophyLink(t) ||
+          homeTrophyLink(current) !== props.link || typeof open !== 'function') return false;
+      log('home trophies open: ' + t.id + ' ' + props.link);
+      try { open(); } catch (err) { log('home trophies open: ' + err); }
+      return false;
+    };
+    var back = function (e) {
+      if (taken(e)) return false;
+      if (pressed(e) && !focusRow()) return true;
+      take(e);
+      return false;
+    };
+    var move = function (dir, e) {
+      if (taken(e)) return false;
+      if (dir !== homeTrophyDirection()) return back(e);
+      /* Down past a card below the row still reaches a visible Game Hub. */
+      if (dir === 'down' && !hubEmpty() && typeof T.hubDown === 'function') {
+        var hub = T.hubLayerRef && T.hubLayerRef.current;
+        if (!hub || typeof hub.focus !== 'function') return true;
+        take(e);
+        if (pressed(e)) {
+          try { T.hubDown({ keyEventType: 'Down' }); hub.focus(); }
+          catch (err) { log('home trophies to hub: ' + err); }
+        }
+        return false;
+      }
+      return dir === 'down' ? false : true;
+    };
+    var inner = React.createElement(rn.View, {
+      ref: ref, name: 'zt-home-trophy-link', focusable: typeof open === 'function',
+      focusStyle: 'rectangle', style: props.style,
+      onEnterKeyDown: enter, onBackKeyDown: back,
+      onUpKeyDown: function (e) { return move('up', e); },
+      onDownKeyDown: function (e) { return move('down', e); }
+    }, props.children);
+    return T.FocusLayer ? React.createElement(T.FocusLayer, { name: 'zt-home-trophy-layer' }, inner) : inner;
+  }
   function HomeTrophies() {
     var React = T.React, rn = T.rn, Icon = iconComponent();
     var st = React.useState(T.trophies || null), t = st[0], set = st[1];
@@ -9257,10 +9338,19 @@
         position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, borderRadius: THEME.fakeTrophiesCorners || 0,
         backgroundColor: THEME.fakeTrophiesBg || '#000000', opacity: THEME.fakeTrophiesBgOpacity } }));
     children = children.concat(rows);
-    var props = { pointerEvents: 'none', style: box };
+    var link = typeof T.useLink === 'function' && homeTrophyLink(t);
+    var props = { pointerEvents: link ? 'box-none' : 'none', style: box };
+    var content = children;
+    if (link) {
+      delete box.padding;
+      content = React.createElement(HomeTrophyLink, {
+        key: t.id + ':' + link, data: t, link: link, style: { padding: pad }
+      }, children);
+    }
     if (THEME.measureScreen) withMeasure('homeTrophies', props);
     if (!T.done['home trophies']) done('home trophies');
-    return infoAnim('theme-trophies-anim', t.id || T.focusedId, React.createElement(rn.View, props, children));
+    return infoAnim('theme-trophies-anim', t.id || T.focusedId, React.createElement(rn.View, props, content),
+      link ? { pointerEvents: 'box-none' } : undefined);
   }
 
   /* decorations: icons only to see, in the Home front layer (pointerEvents
@@ -9779,8 +9869,8 @@
   }
 
   /* animInfo: play info / Home trophies come in when the game changes */
-  function infoAnim(key, k, child) {
-    return THEME.animInfo ? animWrap(key, k, { op: 0, y: 12 }, 260, child) : child;
+  function infoAnim(key, k, child, opts) {
+    return THEME.animInfo ? animWrap(key, k, { op: 0, y: 12 }, 260, child, opts) : child;
   }
 
   /* animButtons: a footer / tab group / icon button bounces when that
@@ -10978,6 +11068,8 @@
     T.trophyGotFor = id;
     var msg = { id: id, e: grades(t.earnedTrophies), d: grades(t.definedTrophies),
                 p: typeof t.progress === 'number' ? t.progress : null };
+    var link = trophyBrowseUrl(t.trophyAppOpenUrl) || (cached && trophyBrowseUrl(cached.link));
+    if (link) msg.link = link;
     (T.trophyCache = T.trophyCache || {})[id] = msg;
     sendTrophyData(msg);
   }
@@ -10990,6 +11082,17 @@
      with the mapped trophy title, gamehub ~755945). */
   function trophyValue(v) {
     return !!(v && !v.none && Array.isArray(v.e) && v.e.length >= 4);
+  }
+  /* Native Trophy app browse routes. Only title-specific routes are relayed;
+     the empty browse route cannot guarantee the selected game's list. */
+  function trophyBrowseUrl(value) {
+    if (typeof value !== 'string' || /\s/.test(value)) return '';
+    return /^pstc:browse\?comm=NPWR\d{5}_\d{2}(?:&gen=1)?$/.test(value) ||
+      /^pstc:browse\?title=(?:CUSA|PPSA)\d{5}(?:_\d{2})?&label=\d+&gen=1$/.test(value) ? value : '';
+  }
+  function trophyBrowseId(id) {
+    var m = typeof id === 'string' && /^(10|20):(NPWR\d{5}_\d{2})$/.exec(id);
+    return m ? 'pstc:browse?comm=' + m[2] + (m[1] === '10' ? '&gen=1' : '') : '';
   }
   function cachedTrophies(id) {
     var v = T.trophyCache && T.trophyCache[id];
@@ -11271,7 +11374,10 @@
               defined[name.toLowerCase()] = conf['num' + name] | 0;
             });
             if (!hasCounts) throw new Error('local trophy record has no earned counts');
-            return { earnedTrophies: earned, definedTrophies: defined, progress: record.progress };
+            var value = { earnedTrophies: earned, definedTrophies: defined, progress: record.progress };
+            var link = trophyBrowseId(id);
+            if (link) value.trophyAppOpenUrl = link;
+            return value;
           }).catch(function (error) {
             if (index + 1 < ids.length && Date.now() < deadline) return read(index + 1);
             throw error;
@@ -11435,6 +11541,8 @@
         try {
           msg = { id: titleId, e: grades(t.earnedTrophies), d: grades(t.definedTrophies),
                   p: typeof t.progress === 'number' ? t.progress : null };
+          var link = trophyBrowseUrl(t.trophyAppOpenUrl) || (cached && trophyBrowseUrl(cached.link));
+          if (link) msg.link = link;
         } catch (e) { return fail('bad trophy counts: ' + e); }
         settled = true;
         clearTimeout(timer);

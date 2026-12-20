@@ -31,6 +31,7 @@ jobs:
           node theme/test_controller_battery.js
           node theme/test_trophies.js
           node theme/test_trophies_offline.js
+          node theme/test_trophy_shortcut.js
           node theme/test_trophy_screen.js
           node theme/test_reflection.js
           node theme/test_library_layout.js
