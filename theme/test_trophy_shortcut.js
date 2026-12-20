@@ -22,6 +22,17 @@ assert.equal(api.homeTrophyLink(a),a.link);
 let el=api.HomeTrophyLink({data:a,link:a.link,children:[]});
 assert.equal(el.type,'FocusLayer');const card=el.children.props;
 assert.equal(card.focusable,true);card.ref.current={focus(){focusCalls++;}};
+assert.equal(el.props.focusCustomSettings.canMoveLeft,false);
+assert.equal(el.props.focusCustomSettings.canMoveRight,false);
+for(const handler of [card.onLeftKeyDown,card.onRightKeyDown]){
+  for(const kind of ['Down','Repeat']){
+    const event={keyEventType:kind};
+    assert.equal(handler(event),false,'horizontal key never moves focus');
+    assert.equal(event.__zt,true);
+  }
+}
+assert.equal(focusCalls,0);assert.equal(returnCalls,0);assert.deepEqual(openCalls,[]);
+
 assert.equal(api.focusHomeTrophies('up',{keyEventType:'Down'}),false);
 const down={keyEventType:'Down'};
 assert.equal(api.focusHomeTrophies('down',down),true);assert.equal(down.__zt,true);assert.equal(focusCalls,1);
@@ -48,6 +59,19 @@ const cannotReturn={keyEventType:'Down'};
 assert.equal(card.onUpKeyDown(cannotReturn),false,'failed return cannot fall through to native hub');
 assert.equal(cannotReturn.__zt,true);
 rowAvailable=true;
+// Spatially closest game is deliberately first; only the source game ID
+// is selected by the native Strand even after its position has changed.
+const selected=[];
+T.rowData=[b,{id:'PPSA99999'},a];
+T.strandRefGame={current:{focus(index,userInitiated){selected.push([T.rowData[index].id,index,userInitiated]);}}};
+assert.equal(card.onUpKeyDown({keyEventType:'Down'}),false);
+assert.deepEqual(selected,[[a.id,2,true]]);
+T.rowData=[a,b];
+assert.equal(card.onBackKeyDown({keyEventType:'Down'}),false);
+assert.deepEqual(selected,[[a.id,2,true],[a.id,0,true]]);
+for(const handler of [card.onLeftKeyDown,card.onRightKeyDown])handler({keyEventType:'Down'});
+assert.equal(selected.length,2,'horizontal keys cannot choose any game');
+delete T.strandRefGame;delete T.rowData;
 T.focusedId=b.id;T.trophies=b;
 assert.equal(api.focusHomeTrophies('down',{keyEventType:'Down'}),false,'stale target not focused');
 card.onEnterKeyDown({keyEventType:'Down'});assert.deepEqual(openCalls,[a.link],'old card cannot open another game');
@@ -70,4 +94,4 @@ T.folderOpen=true;assert.equal(api.focusHomeTrophies('up',{keyEventType:'Down'})
 assert.equal(api.homeTrophyLink({...b,link:'pstc:browse'}),'');
 assert.equal(api.homeTrophyLink({...b,none:true}),'');
 cleanup();assert.equal(T.homeTrophyTarget,null);
-console.log('Home trophy shortcut tests passed: direct launch, focus directions, repeat/back, no hub fallthrough, per-game and per-user isolation.');
+console.log('Home trophy shortcut tests passed: direct launch, focus directions, repeat/back, horizontal lock, exact return, no hub fallthrough, per-game and per-user isolation.');

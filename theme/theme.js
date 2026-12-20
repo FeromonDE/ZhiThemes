@@ -9229,6 +9229,26 @@
     take(e);
     return true;
   }
+  /* Restore by ID in the current Strand, not by native spatial distance.
+     The row may have changed order while the card had focus. */
+  function focusHomeTrophyGame(id) {
+    if (!rowGameId(id) || T.space === 'media' || favEmptyNow()) return false;
+    var row = T.rowData, strand = T.strandRefGame && T.strandRefGame.current;
+    if (Array.isArray(row) && strand && typeof strand.focus === 'function') {
+      for (var i = 0; i < row.length; i++) {
+        if (!row[i] || row[i].id !== id) continue;
+        try {
+          strand.focus(i, true);
+          log('home trophies return: ' + id + ' at ' + i);
+          return true;
+        } catch (e) { log('home trophies return: ' + e); }
+        break;
+      }
+    }
+    /* Older firmwares without a Strand ref can still restore their current
+       selected game using the existing native row focus operation. */
+    return T.focusedId === id && focusRow();
+  }
   function HomeTrophyLink(props) {
     var React = T.React, rn = T.rn, t = props.data;
     var open = T.useLink(props.link), ref = React.useRef(null);
@@ -9252,7 +9272,11 @@
     var back = function (e) {
       if (taken(e)) return false;
       take(e);
-      if (pressed(e)) focusRow();
+      if (pressed(e) && user === T.trophyUser) focusHomeTrophyGame(t.id);
+      return false;
+    };
+    var stay = function (e) {
+      take(e);
       return false;
     };
     var move = function (dir, e) {
@@ -9268,13 +9292,17 @@
       ref: ref, name: 'zt-home-trophy-link', focusable: typeof open === 'function',
       focusStyle: 'rectangle', style: props.style,
       onEnterKeyDown: enter, onBackKeyDown: back,
+      onLeftKeyDown: stay, onRightKeyDown: stay,
       onUpKeyDown: function (e) { return move('up', e); },
       onDownKeyDown: function (e) { return move('down', e); }
     }, props.children);
     var direction = homeTrophyDirection();
     return T.FocusLayer ? React.createElement(T.FocusLayer, {
       name: 'zt-home-trophy-layer',
-      focusCustomSettings: { canMoveUp: direction !== 'up', canMoveDown: direction !== 'down' }
+      focusCustomSettings: {
+        canMoveUp: direction !== 'up', canMoveDown: direction !== 'down',
+        canMoveLeft: false, canMoveRight: false
+      }
     }, inner) : inner;
   }
   function HomeTrophies() {
