@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/476/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 476 locks trophy card navigation to the vertical axis and restores the selected game.",
-      "version": "0.1.1-alpha.476",
-      "last_update": "2026-12-20",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/477/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 477: SDK 14.23 candidate; console validation pending.",
+      "version": "0.1.1-alpha.477",
+      "last_update": "2026-12-23",
       "category": "Customization",
-      "checksum": "371cdb9c5b8895f73b3f0d9952ce00dec7c15e3a0ccaec8571549f478be737bb",
+      "checksum": "6f86938e6eb4abaead83a3bc251e3de2a969c10b2cf2cfba1f79c2670aee6135",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/1ca32fd355c32f6c36933c0654acef527b32f379/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/update/upstream-2026-11-23"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/8681b796ad2e198cf317d25fa26f9eea0f094585/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/8681b796ad2e198cf317d25fa26f9eea0f094585"
     },
     {
       "id": "ps5-playtime-control",
