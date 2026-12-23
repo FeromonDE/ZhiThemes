@@ -61,6 +61,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add payloads.json releases/477/ZhiThemes.elf
+          git add payloads.json
+          git add -f releases/477/ZhiThemes.elf
           git commit -m "Publish verified ZhiThemes build 477 in Payload Manager catalog"
           git push origin HEAD:payload-catalog
