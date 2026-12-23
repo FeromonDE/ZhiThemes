@@ -2795,6 +2795,7 @@ void eval_theme(MonoObject *self, const char *app, unsigned hub_id, int user) {
   }
   const std::string source = std::string("globalThis.__themeApp = \"") + app +
                              "\";\nglobalThis.__ztHubId = " + std::to_string(hub_id) + ";\n" +
+                             "globalThis.__ztFw = " + ascii_js(zt_fw_text()) + ";\n" +
                              (theme_local_control_center_title_id() ? "globalThis.__ztLocalCards = true;\n" : "") +
                              "globalThis.__ztStock = " + (stock ? "true" : "false") + ";\n" +
                              "globalThis.__ztDiag = " + std::string(ZT_DIAG ? "true" : "false") + ";\n" +

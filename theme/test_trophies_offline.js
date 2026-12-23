@@ -2,12 +2,12 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const source=fs.readFileSync(path.join(__dirname,'theme.js'),'utf8');
 const start=source.indexOf('  function trophyValue('),end=source.indexOf('  var NP_SUFFIXES =',start);
 assert(start>=0 && end>start);
-function harness(){
+function harness(firmware){
   let now=0,id=0;const timers=new Map(),logs=[],T={done:{}};
   const methods=new Function('T','APP','THEME','log','setTimeout','clearTimeout','globalThis','hubTitleId','fetchTrophies','Date',
     source.slice(start,end)+'\nreturn {trophyOfflineFetcher,trophyErrorText,trophyFetcher,trophyGameNames};')(
       T,'hub',{fakeTrophies:true},s=>logs.push(s),
-      (fn,ms)=>{timers.set(++id,{fn,time:now+ms});return id;},n=>timers.delete(n),{},()=>'',()=>{}, {now:()=>now});
+      (fn,ms)=>{timers.set(++id,{fn,time:now+ms});return id;},n=>timers.delete(n),{__ztFw:firmware},()=>'',()=>{}, {now:()=>now});
   return {...methods,T,timers,logs,advance(ms){now+=ms;for(const [n,t]of [...timers])if(t.time<=now){timers.delete(n);t.fn();}}};
 }
 async function flush(){for(let i=0;i<80;i++)await Promise.resolve();}
@@ -95,6 +95,17 @@ async function main(){
     assert.deepEqual(n.calls.find(x=>x[0]==='getTitleRecord')[1],{accessorId:0,titleId:'local-title',accountId:'me'});
     assert.equal(n.calls.filter(x=>x[0]==='deleteAccessor').length,1);
     assert.equal(h.timers.size,0);
+  }
+  // On 14.x, do not call historical module numbers; discover loaded named exports.
+  for(const firmware of ['14.20','14.22','14.23']) {
+    const h=harness(firmware);let calls=0;
+    h.T.require=()=>{calls++;throw Error('unverified module must not execute');};
+    h.T.require.c={2578:{exports:{fetchTitleData(){throw Error('unverified provider');}}}};
+    assert.equal(h.trophyFetcher(),null);assert.equal(calls,0);
+    const provider=()=>Promise.resolve({earnedTrophies:{gold:1}});
+    h.T.require.c[8888]={exports:{fetchTrophyProgressData:provider}};
+    h.advance(2001);
+    assert.equal(h.trophyFetcher().fn,provider);assert.equal(calls,0);
   }
   // Real failures retain their nested native code and always close the handle.
   {

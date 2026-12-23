@@ -204,6 +204,7 @@ Not affiliated with or endorsed by Sony Interactive Entertainment. "PlayStation"
 ### Supported
 
 - [x] PS5 firmware **9.00 – 13.60** (made on 9.60, confirmed on 13.60)
+- [ ] **14.23:** build 477 uses the upstream SDK revision for this firmware; console validation is pending. Firmware-specific legacy trophy and Control Center profiles are not assumed compatible.
 - [x] PS5 firmware **4.03, 6.02, 7.00** (new in 0.1.1)
 
 ### Not tested

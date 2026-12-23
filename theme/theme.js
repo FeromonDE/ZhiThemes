@@ -11434,9 +11434,15 @@
     } catch (e) {}
     return null;
   }
+  /* New firmware: only use known exports already present in the cache.
+     Numbered legacy fallbacks remain unchanged for older firmware. */
+  function trophyLegacyProfile() {
+    var major = parseInt(String(globalThis.__ztFw || ''), 10);
+    return !major || major < 14;
+  }
   function observeTrophyFetch(exp, id) {
     if (APP !== 'hub' || !THEME.fakeTrophies || T.haul || T.trophyFetcher) return;
-    var found = trophyFetchExport(exp, false) || (String(id) === '2578' ? trophyLocalExport(exp) : null);
+    var found = trophyFetchExport(exp, false) || (trophyLegacyProfile() && String(id) === '2578' ? trophyLocalExport(exp) : null);
     if (!found) return;
     T.trophyFetcher = found;
     log('trophies fetch provider: module ' + id + ' / ' + found.label);
@@ -11466,6 +11472,11 @@
         try { observeTrophyFetch(cache[id] && cache[id].exports, id); } catch (e) {}
         if (T.trophyFetcher) return T.trophyFetcher;
       }
+    }
+    if (!trophyLegacyProfile()) {
+      var missing = 'trophies: waiting for named provider on ' + String(globalThis.__ztFw || 'new firmware');
+      if (!T.done[missing]) { T.done[missing] = true; log(missing); }
+      return null;
     }
     /* A single service module identified from the actual 13.20 dump.
        Require its named API, never invoke an anonymous default from a
