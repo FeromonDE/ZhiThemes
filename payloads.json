@@ -131,11 +131,11 @@
       "author": "drakmor",
       "source": "https://github.com/drakmor/ftpsrv",
       "id": "ftpsrv-ng",
-      "version": "1.16.1-ng",
-      "last_update": "2026-12-22",
-      "url": "https://github.com/drakmor/ftpsrv/releases/download/1.16.1-ng/ftpsrv-ps5.elf",
-      "checksum": "b5ce92eeb1f58964fcaae0e032e22c59040c6e12841effacd69d74590793df88",
-      "details_url": "https://github.com/drakmor/ftpsrv/releases/tag/1.16.1-ng"
+      "version": "1.16.2-ng",
+      "last_update": "2026-12-24",
+      "url": "https://github.com/drakmor/ftpsrv/releases/download/1.16.2-ng/ftpsrv-ps5.elf",
+      "checksum": "284783dbf014235c44904ed83a2900398576191ce49dc2ccdc258d802a35a673",
+      "details_url": "https://github.com/drakmor/ftpsrv/releases/tag/1.16.2-ng"
     },
     {
       "name": "ShadowMountPlus",
