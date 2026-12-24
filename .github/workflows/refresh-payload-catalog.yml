@@ -26,15 +26,17 @@ jobs:
         with:
           ref: payload-catalog
           fetch-depth: 0
-          sparse-checkout: payloads.json
+          sparse-checkout: |
+            /payloads.json
+            /releases/shadowmountplus/
           sparse-checkout-cone-mode: false
       - name: Check official releases and refresh manifest
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, re, subprocess, urllib.request, urllib.parse
-          from pathlib import Path
+          import hashlib, io, json, os, re, subprocess, urllib.request, urllib.parse, zipfile
+          from pathlib import Path, PurePosixPath
 
           path = Path("payloads.json")
           catalog = json.loads(path.read_text(encoding="utf-8"))
@@ -43,7 +45,62 @@ jobs:
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
               "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
+              "autoloader-elnino": ("FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr", "webkit-autoloader-installer_{tag}.elf"),
+              "ftpsrv-ng": ("drakmor/ftpsrv", "ftpsrv-ps5.elf"),
+              "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
+              "elkerninostuff": ("Fenix46/kstuff-ng-14.23", "kstuff.elf"),
           }
+          new_rows = {
+              "autoloader-elnino": dict(name="Autoloader Elnino 14.xx", filename="webkit-autoloader-installer.elf",
+                  description="Elnino WebKit autoloader installer with Payload Manager integration. See upstream notes for firmware compatibility.",
+                  category="System & Jailbreak", author="FoundEternity",
+                  source="https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr"),
+              "ftpsrv-ng": dict(name="ftpsrv NG (PS5)", filename="ftpsrv-ps5.elf",
+                  description="PS5 FTP server by drakmor. See release notes for supported firmware.",
+                  category="Utilities & Tools", author="drakmor", source="https://github.com/drakmor/ftpsrv"),
+              "shadowmountplus": dict(name="ShadowMountPlus", filename="shadowmountplus.elf",
+                  description="PS5 game library and mount manager. See upstream notes for firmware compatibility.",
+                  category="Utilities & Tools", author="drakmor", source="https://github.com/drakmor/ShadowMountPlus"),
+              "elkerninostuff": dict(name="ElKerninoStuff (KStuff-NG 14.23)", filename="elkerninostuff.elf",
+                  description="Community continuation for PS5 14.23. See upstream notes for supported firmware.",
+                  category="System & Jailbreak", author="Fenix46", source="https://github.com/Fenix46/kstuff-ng-14.23",
+                  icon_key="kstuff-ng", min_fw="14.23", max_fw="14.23"),
+          }
+          def shadowmount_elf(tag, asset, digest):
+              # A release may provide only a ZIP. Verify the archive and read exactly
+              # one ELF member; never extract paths or execute anything from it.
+              if not re.fullmatch(r"[A-Za-z0-9._-]+", tag) or tag in (".", ".."):
+                  raise ValueError("Unsafe archive release tag")
+              folder = Path("releases/shadowmountplus") / tag
+              target = folder / "shadowmountplus.elf"
+              stamp = folder / "upstream.sha256"
+              limit = 64 * 1024 * 1024
+              if target.is_file() and stamp.is_file() and stamp.read_text().strip() == digest:
+                  data = target.read_bytes()
+              else:
+                  size = asset["size"]
+                  if not 0 < size <= limit:
+                      raise ValueError("Unexpected archive size")
+                  req = urllib.request.Request(asset["browser_download_url"], headers={"User-Agent": "FeromonDE-Payload-Catalog"})
+                  with urllib.request.urlopen(req, timeout=60) as response:
+                      archive = response.read(size + 1)
+                  if len(archive) != size or hashlib.sha256(archive).hexdigest() != digest:
+                      raise ValueError("Archive size or SHA-256 mismatch")
+                  with zipfile.ZipFile(io.BytesIO(archive)) as z:
+                      members = [info for info in z.infolist() if not info.is_dir()
+                                 and PurePosixPath(info.filename.replace(chr(92), "/")).name.lower() == "shadowmountplus.elf"]
+                      if len(members) != 1 or not 0 < members[0].file_size <= limit:
+                          raise ValueError("Expected exactly one ShadowMountPlus ELF in archive")
+                      data = z.read(members[0])
+                  if not data.startswith(b"\x7fELF"):
+                      raise ValueError("Invalid archived ELF header")
+                  folder.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(data)
+                  stamp.write_text(digest + "\n", encoding="ascii")
+              if not data.startswith(b"\x7fELF"):
+                  raise ValueError("Invalid cached ELF header")
+              return ("https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/" + target.as_posix(),
+                      hashlib.sha256(data).hexdigest())
           def asset_filenames(template, tag):
               if isinstance(template, tuple):
                   return tuple(name for part in template for name in asset_filenames(part, tag))
@@ -60,9 +117,9 @@ jobs:
           for identity, (repo, filename_template) in specs.items():
               try:
                   rows = [p for p in catalog["payloads"] if p.get("id") == identity]
-                  if len(rows) != 1:
+                  if len(rows) > 1 or (not rows and identity not in new_rows):
                       raise ValueError("Expected exactly one catalog entry")
-                  row = rows[0]
+                  row = rows[0] if rows else dict(new_rows[identity], id=identity)
                   request = urllib.request.Request(
                       f"https://api.github.com/repos/{repo}/releases?per_page=100",
                       headers={"Authorization": "Bearer " + os.environ["GH_TOKEN"],
@@ -79,6 +136,9 @@ jobs:
                           continue
                       assets = [a for a in r.get("assets", []) if a.get("name") in filenames
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
+                      if identity == "shadowmountplus" and len(assets) > 1:
+                          # Prefer the directly published ELF when both are available.
+                          assets = [a for a in assets if a["name"] == "shadowmountplus.elf"]
                       if len(assets) == 1:
                           candidates.append((r, assets[0]))
                   if not candidates:
@@ -102,9 +162,12 @@ jobs:
                   digest = asset.get("digest") or ""
                   if not re.fullmatch(r"sha256:[0-9a-fA-F]{64}", digest):
                       raise ValueError("No trusted SHA-256 digest; keeping current entry")
+                  checksum = digest[7:].lower()
+                  if identity == "shadowmountplus" and filename.endswith(".zip"):
+                      url, checksum = shadowmount_elf(tag, asset, checksum)
                   updated = dict(row)
                   updated.update(version=tag, last_update=date, url=url,
-                                 checksum=digest[7:].lower(), details_url=release["html_url"])
+                                 checksum=checksum, details_url=release["html_url"])
                   if identity == "gtavi-unlockfps" and filename.startswith("ViceTuner_"):
                       updated.update(name="ViceTuner", source="https://github.com/" + repo, description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
                   if identity == "kstuff-ng" and (tag != row.get("version") or url != row.get("url") or digest[7:].lower() != row.get("checksum")):
@@ -116,7 +179,11 @@ jobs:
                           updated.update(min_fw=match[1], max_fw=match[2])
                   if identity == "kstuff-ng-p2k" and tag != row.get("version"):
                       updated["description"] = "Pharaoh2k's startup-optimized KStuff-NG fork. See upstream release notes for changes and firmware compatibility."
-                  if updated != row:
+                  if not rows:
+                      catalog["payloads"].append(updated)
+                      changed = True
+                      print(f"{identity}: added {tag}")
+                  elif updated != row:
                       row.clear()
                       row.update(updated)
                       changed = True
@@ -172,9 +239,12 @@ jobs:
           if changed:
               path.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
           PY
-      - name: Commit only manifest changes
+      - name: Commit manifest and verified archive ELF changes
         run: |
           git add -- payloads.json
+          if [ -d releases/shadowmountplus ]; then
+            git add -f -- releases/shadowmountplus/
+          fi
           if git diff --cached --quiet; then
             echo "Catalog already current"
             exit 0
