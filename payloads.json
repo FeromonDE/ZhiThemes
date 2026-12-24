@@ -181,6 +181,20 @@
       "author": "Deckerr97",
       "details_url": "https://github.com/kerrdec97/ps5-date-time-sync",
       "source": "https://github.com/kerrdec97/ps5-date-time-sync/tree/272ad9b8df16fc0c1d5ab3a7321ecd23d784253d"
+    },
+    {
+      "id": "payload-manager-elnino",
+      "name": "Payload Manager (Elnino 14.40)",
+      "filename": "pldmgr_v0.6.6.elf",
+      "url": "https://raw.githubusercontent.com/BreadJS/elnino/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf",
+      "description": "Payload Manager 0.6.6 with the Elnino firmware 14.40 compatibility patch. Pinned upstream build; console validation pending.",
+      "version": "v0.6.6-14.40",
+      "last_update": "2026-12-24",
+      "category": "System & Jailbreak",
+      "checksum": "a8034055d6f9beaf4dffa4601d6505172579ab0c5f16874966f3bae89efce39f",
+      "author": "Elnino contributors (14.40 patch)",
+      "details_url": "https://github.com/BreadJS/elnino/commit/6047542d898e69f6f885607045421191e2ef3f04",
+      "source": "https://github.com/BreadJS/elnino/blob/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf"
     }
   ]
 }
