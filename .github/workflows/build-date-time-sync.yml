@@ -1,0 +1,137 @@
+name: Build PS5 Date Time Sync 14.23
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-date-time-sync.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: refresh-external-payload-catalog
+  cancel-in-progress: false
+
+env:
+  SOURCE_COMMIT: 272ad9b8df16fc0c1d5ab3a7321ecd23d784253d
+  SDK_COMMIT: dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
+  BUILD_VERSION: v1.0.0-14.23.1
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Fetch pinned upstream and SDK
+        run: |
+          git init "$RUNNER_TEMP/date-time-sync"
+          git -C "$RUNNER_TEMP/date-time-sync" fetch --depth=1 https://github.com/kerrdec97/ps5-date-time-sync.git "$SOURCE_COMMIT"
+          git -C "$RUNNER_TEMP/date-time-sync" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/date-time-sync" rev-parse HEAD)" = "$SOURCE_COMMIT"
+          git init "$RUNNER_TEMP/ps5-sdk-source"
+          git -C "$RUNNER_TEMP/ps5-sdk-source" fetch --depth=1 https://github.com/ps5-payload-dev/sdk.git "$SDK_COMMIT"
+          git -C "$RUNNER_TEMP/ps5-sdk-source" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/ps5-sdk-source" rev-parse HEAD)" = "$SDK_COMMIT"
+          grep -Fq 'case 0x14230000:' "$RUNNER_TEMP/ps5-sdk-source/crt/kernel.c"
+
+      - name: Build SDK for native 14.23 support
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18 wget
+          export PATH="/usr/lib/llvm-18/bin:$PATH"
+          make -C "$RUNNER_TEMP/ps5-sdk-source" -j2 DESTDIR="$RUNNER_TEMP/ps5-payload-sdk" install
+          test -s "$RUNNER_TEMP/ps5-payload-sdk/target/lib/crt1.o"
+          echo "PS5_PAYLOAD_SDK=$RUNNER_TEMP/ps5-payload-sdk" >> "$GITHUB_ENV"
+
+      - name: Build original NTP payload with updated SDK
+        run: |
+          # The upstream project uses C headers and no C++ standard library.
+          # Keep the original flags and avoid unnecessary libc++ linkage.
+          make -C "$RUNNER_TEMP/date-time-sync" CXXFLAGS='-Oz -Wall -Wextra -Werror -std=c++17 -fno-exceptions -fno-rtti -nostdlib++'
+          elf="$RUNNER_TEMP/date-time-sync/ps5-date-time-sync.elf"
+          test -s "$elf"
+          file "$elf"
+          readelf -h "$elf"
+          readelf -h "$elf" | grep -q 'ELF64'
+          readelf -h "$elf" | grep -q 'X86-64'
+          mkdir -p dist
+          cp "$elf" dist/ps5-date-time-sync.elf
+          (cd dist && sha256sum ps5-date-time-sync.elf > ps5-date-time-sync.elf.sha256)
+          printf 'Source: https://github.com/kerrdec97/ps5-date-time-sync/tree/%s\nSDK: https://github.com/ps5-payload-dev/sdk/tree/%s\nVersion: %s\n' "$SOURCE_COMMIT" "$SDK_COMMIT" "$BUILD_VERSION" > dist/build-info.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ps5-date-time-sync-14.23
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          sparse-checkout: |
+            /payloads.json
+            /releases/date-time-sync/
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ps5-date-time-sync-14.23
+          path: dist
+      - name: Verify and update catalog
+        run: |
+          (cd dist && sha256sum --check ps5-date-time-sync.elf.sha256)
+          python3 - <<'PY'
+          import datetime, hashlib, json, os, re, shutil
+          from pathlib import Path
+          version = os.environ["BUILD_VERSION"]
+          if not re.fullmatch(r"v\d+\.\d+\.\d+-14\.23\.\d+", version):
+              raise SystemExit("Unexpected build version")
+          src = Path("dist/ps5-date-time-sync.elf")
+          data = src.read_bytes()
+          if not data.startswith(b"\x7fELF"):
+              raise SystemExit("Invalid ELF")
+          checksum = hashlib.sha256(data).hexdigest()
+          root = Path("releases/date-time-sync") / version
+          root.mkdir(parents=True, exist_ok=True)
+          target = root / src.name
+          target.write_bytes(data)
+          shutil.copyfile("dist/build-info.txt", root / "build-info.txt")
+          shutil.copyfile("dist/ps5-date-time-sync.elf.sha256", root / "ps5-date-time-sync.elf.sha256")
+          p = Path("payloads.json")
+          catalog = json.loads(p.read_text(encoding="utf-8"))
+          identity = "ps5-date-time-sync"
+          existing = [row for row in catalog["payloads"] if row.get("id") == identity]
+          if len(existing) > 1:
+              raise SystemExit("Duplicate catalog ID")
+          row = dict(existing[0]) if existing else {}
+          update_date = row.get("last_update") if row.get("version") == version and row.get("checksum") == checksum else None
+          row.update(id=identity, name="PS5 Date & Time Sync", filename=src.name,
+                     url="https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/" + target.as_posix(),
+                     description="One-shot NTP date and time recovery by Deckerr97. Community SDK rebuild targeting PS5 FW 14.23; console validation pending.",
+                     version=version, last_update=update_date or datetime.datetime.now(datetime.timezone.utc).date().isoformat(),
+                     category="Utilities & Tools", checksum=checksum, author="Deckerr97",
+                     details_url="https://github.com/kerrdec97/ps5-date-time-sync",
+                     source="https://github.com/kerrdec97/ps5-date-time-sync/tree/" + os.environ["SOURCE_COMMIT"])
+          if existing:
+              existing[0].update(row)
+          else:
+              catalog["payloads"].append(row)
+          p.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+          print(identity, version, checksum)
+          PY
+          git add -- payloads.json
+          git add -f -- "releases/date-time-sync/$BUILD_VERSION/"
+          if git diff --cached --quiet; then
+            echo "Catalog already current"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m "catalog: PS5 Date & Time Sync $BUILD_VERSION"
+          git push origin HEAD:refs/heads/payload-catalog
