@@ -162,11 +162,11 @@
       "min_fw": "14.23",
       "max_fw": "14.23",
       "id": "elkerninostuff",
-      "version": "v0.1.1",
-      "last_update": "2026-12-23",
-      "url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/download/v0.1.1/kstuff.elf",
-      "checksum": "53eafcda618a825c5e55a9c19a18eee2d8f9741a0256631288cf9d3cd579e1cd",
-      "details_url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/tag/v0.1.1"
+      "version": "v0.1.2",
+      "last_update": "2026-12-24",
+      "url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/download/v0.1.2/kstuff.elf",
+      "checksum": "9f8a3524dfc21cb72f7b2c1dd4b07d94872edc60beaf09e67b1947b183954e2f",
+      "details_url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/tag/v0.1.2"
     }
   ]
 }
