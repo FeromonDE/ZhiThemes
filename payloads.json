@@ -167,6 +167,20 @@
       "url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/download/v0.1.2/kstuff.elf",
       "checksum": "9f8a3524dfc21cb72f7b2c1dd4b07d94872edc60beaf09e67b1947b183954e2f",
       "details_url": "https://github.com/Fenix46/kstuff-ng-14.23/releases/tag/v0.1.2"
+    },
+    {
+      "id": "ps5-date-time-sync",
+      "name": "PS5 Date & Time Sync",
+      "filename": "ps5-date-time-sync.elf",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/date-time-sync/v1.0.0-14.23.1/ps5-date-time-sync.elf",
+      "description": "One-shot NTP date and time recovery by Deckerr97. Community SDK rebuild targeting PS5 FW 14.23; console validation pending.",
+      "version": "v1.0.0-14.23.1",
+      "last_update": "2026-12-24",
+      "category": "Utilities & Tools",
+      "checksum": "c826e21b806fd9b3652993bb0fe10e38d7d9da7b7799cbc3f37b021d9d10273f",
+      "author": "Deckerr97",
+      "details_url": "https://github.com/kerrdec97/ps5-date-time-sync",
+      "source": "https://github.com/kerrdec97/ps5-date-time-sync/tree/272ad9b8df16fc0c1d5ab3a7321ecd23d784253d"
     }
   ]
 }

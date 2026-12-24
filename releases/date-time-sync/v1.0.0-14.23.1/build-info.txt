@@ -1,0 +1,3 @@
+Source: https://github.com/kerrdec97/ps5-date-time-sync/tree/272ad9b8df16fc0c1d5ab3a7321ecd23d784253d
+SDK: https://github.com/ps5-payload-dev/sdk/tree/dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
+Version: v1.0.0-14.23.1
