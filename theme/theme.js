@@ -6556,11 +6556,11 @@
   }
   function playedTimeText(seconds, lang) {
     var code = String(lang || 'en').toLowerCase().split(/[-_]/)[0];
-    var words = code === 'ru' ? ['Время игры', 'ч', 'Менее 1 ч'] :
-      code === 'de' ? ['Spielzeit', 'Std.', 'Weniger als 1 Std.'] : ['Play time', 'h', 'Less than 1 h'];
+    var words = code === 'ru' ? ['Время игры', 'ч', 'мин'] :
+      code === 'de' ? ['Spielzeit', 'Std.', 'Min.'] : ['Play time', 'h', 'min'];
     if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0)
       return words[0] + ': —';
-    if (seconds > 0 && seconds < 3600) return words[0] + ': ' + words[2];
+    if (seconds < 3600) return words[0] + ': ' + Math.floor(seconds / 60) + ' ' + words[2];
     return words[0] + ': ' + Math.floor(seconds / 3600) + ' ' + words[1];
   }
   if (APP === 'home' && THEME.playTimeOn && !PLAIN) {

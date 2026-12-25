@@ -1,8 +1,8 @@
-name: ZhiThemes 481 (whole-hour play time)
+name: ZhiThemes 482 (stock-style play time units)
 on:
   workflow_dispatch:
   push:
-    branches: [build/zhithemes-481]
+    branches: [build/zhithemes-482]
 permissions:
   contents: read
 jobs:
@@ -87,7 +87,7 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build481
+          name: ZhiThemes-build482
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
@@ -96,7 +96,7 @@ jobs:
 
   publish:
     needs: elf
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/zhithemes-481'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/zhithemes-482'
     runs-on: ubuntu-24.04
     permissions:
       contents: write
@@ -108,30 +108,30 @@ jobs:
           path: catalog
       - uses: actions/download-artifact@v4
         with:
-          name: ZhiThemes-build481
-          path: ${{ runner.temp }}/zhithemes481
-      - name: Publish verified 481 to catalog
+          name: ZhiThemes-build482
+          path: ${{ runner.temp }}/zhithemes482
+      - name: Publish verified 482 to catalog
         run: |
           cd catalog
           python3 - <<'PY'
           import hashlib, json, os, pathlib, shutil
-          artifact = pathlib.Path(os.environ['RUNNER_TEMP'])/'zhithemes481'
+          artifact = pathlib.Path(os.environ['RUNNER_TEMP'])/'zhithemes482'
           elf = artifact/'ZhiThemes.elf'
           digest = hashlib.sha256(elf.read_bytes()).hexdigest()
           assert digest == (artifact/'ZhiThemes.elf.sha256').read_text().split()[0]
           path = pathlib.Path('payloads.json')
           data = json.loads(path.read_text())
           entry = next(x for x in data['payloads'] if x['id'] == 'zhithemes')
-          assert entry['version'] == '0.1.1-alpha.480', entry
-          dst = pathlib.Path('releases/481/ZhiThemes.elf')
+          assert entry['version'] == '0.1.1-alpha.481', entry
+          dst = pathlib.Path('releases/482/ZhiThemes.elf')
           assert not dst.exists()
           dst.parent.mkdir(parents=True, exist_ok=True)
           shutil.copyfile(elf, dst)
           assert hashlib.sha256(dst.read_bytes()).hexdigest() == digest
           sha = os.environ['GITHUB_SHA']
-          entry.update(version='0.1.1-alpha.481',
-                       url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/481/ZhiThemes.elf',
-                       description='Custom themes for PS5 Home. Build 481 displays total play time in whole hours, without minutes; preserves earlier fixes and SDK through 14.42. Console validation pending.',
+          entry.update(version='0.1.1-alpha.482',
+                       url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/482/ZhiThemes.elf',
+                       description='Custom themes for PS5 Home. Build 482 displays whole minutes below one hour and whole hours thereafter; preserves earlier fixes and SDK through 14.42. Console validation pending.',
                        last_update='2026-12-25', checksum=digest,
                        details_url=f'https://raw.githubusercontent.com/FeromonDE/ZhiThemes/{sha}/README.md',
                        source=f'https://github.com/FeromonDE/ZhiThemes/tree/{sha}')
@@ -141,6 +141,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add payloads.json
-          git add -f releases/481/ZhiThemes.elf
-          git commit -m "Publish ZhiThemes 481: whole-hour play time"
+          git add -f releases/482/ZhiThemes.elf
+          git commit -m "Publish ZhiThemes 482: stock-style play time units"
           git push origin HEAD:payload-catalog
