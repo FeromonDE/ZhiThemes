@@ -256,6 +256,23 @@
       "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0/prism5-a7c0ed9.elf",
       "checksum": "57e144ab89124818dee6dfe464cb83147a40e1c28db1d328ed22e8e7e73d0f19",
       "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0"
+    },
+    {
+      "name": "KStuff-NG FastRace (eymenhuda)",
+      "filename": "kstuff-ng-fastrace.elf",
+      "description": "FastRace fork of ElKerninoStuff for PS5 14.xx. See upstream notes for firmware compatibility and testing.",
+      "category": "System & Jailbreak",
+      "author": "eymenhuda",
+      "source": "https://github.com/eymenhuda/kstuff-ng-fastrace",
+      "icon_key": "kstuff-ng",
+      "min_fw": "14.00",
+      "max_fw": "14.42",
+      "id": "kstuff-ng-fastrace",
+      "version": "kstuff-ng-fastrace-v1.0",
+      "last_update": "2026-12-25",
+      "url": "https://github.com/eymenhuda/kstuff-ng-fastrace/releases/download/kstuff-ng-fastrace-v1.0/kstuff-ng-fastrace.elf",
+      "checksum": "20fcc7518c2d883bc7834f3707f68449fe4197d9f1f291d777c03ce25a9ffbc6",
+      "details_url": "https://github.com/eymenhuda/kstuff-ng-fastrace/releases/tag/kstuff-ng-fastrace-v1.0"
     }
   ]
 }
