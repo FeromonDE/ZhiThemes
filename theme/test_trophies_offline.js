@@ -97,7 +97,7 @@ async function main(){
     assert.equal(h.timers.size,0);
   }
   // On 14.x, do not call historical module numbers; discover loaded named exports.
-  for(const firmware of ['14.20','14.22','14.23']) {
+  for(const firmware of ['14.20','14.22','14.23','14.40','14.42']) {
     const h=harness(firmware);let calls=0;
     h.T.require=()=>{calls++;throw Error('unverified module must not execute');};
     h.T.require.c={2578:{exports:{fetchTitleData(){throw Error('unverified provider');}}}};

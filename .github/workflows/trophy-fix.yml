@@ -1,6 +1,8 @@
-name: ZhiThemes 477 (14.23 candidate)
+name: ZhiThemes 478 (14.42 candidate)
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-478]
 permissions:
   contents: read
 jobs:
@@ -16,7 +18,7 @@ jobs:
       - name: Prepare PS5 SDK
         run: |
           # Retain packaged C++ runtime, then install the upstream SDK source revision.
-          SDK_REV=6dfb63e80473652badecb1bbe56897a884fd0733
+          SDK_REV=dfcd88c5b30c6afd60a8ee771e46fef23e6a6aa0
           curl -fsSL --retry 2 https://github.com/ps5-payload-dev/sdk/releases/download/v0.50/ps5-payload-sdk.zip -o "$RUNNER_TEMP/sdk.zip"
           unzip -q "$RUNNER_TEMP/sdk.zip" -d "$RUNNER_TEMP"
           curl -fsSL --retry 2 "https://github.com/ps5-payload-dev/sdk/archive/$SDK_REV.tar.gz" -o "$RUNNER_TEMP/sdk-source.tar.gz"
@@ -81,9 +83,70 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build477
+          name: ZhiThemes-build478
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
           retention-days: 30
           if-no-files-found: error
+  publish:
+    needs: elf
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/zhithemes-478'
+    permissions:
+      contents: write
+      actions: read
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout catalog
+        uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          path: catalog
+      - name: Download verified build
+        uses: actions/download-artifact@v4
+        with:
+          name: ZhiThemes-build478
+          path: ${{ runner.temp }}/zhithemes478
+      - name: Verify and update catalog
+        working-directory: catalog
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, re, shutil
+          from pathlib import Path
+          artifact = Path(os.environ["RUNNER_TEMP"]) / "zhithemes478"
+          src = artifact / "ZhiThemes.elf"
+          expected = (artifact / "ZhiThemes.elf.sha256").read_text().split()[0]
+          checksum = hashlib.sha256(src.read_bytes()).hexdigest()
+          assert re.fullmatch(r"[a-f0-9]{64}", expected) and checksum == expected, "Artifact checksum mismatch"
+          p = Path("payloads.json")
+          catalog = json.loads(p.read_text())
+          entry = next(i for i in catalog["payloads"] if i["id"] == "zhithemes")
+          assert entry["version"] == "0.1.1-alpha.477", "Catalog version changed; refusing to overwrite newer release"
+          dst = Path("releases/478/ZhiThemes.elf")
+          assert not dst.exists(), "Build 478 already exists"
+          dst.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(src, dst)
+          assert hashlib.sha256(dst.read_bytes()).hexdigest() == checksum
+          commit = os.environ["GITHUB_SHA"]
+          entry.update({
+              "version": "0.1.1-alpha.478",
+              "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/478/ZhiThemes.elf",
+              "description": "Custom themes for PS5 Home. Build 478: SDK adds 14.40/14.42; console validation pending.",
+              "last_update": "2026-12-25",
+              "checksum": checksum,
+              "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/" + commit + "/README.md",
+              "source": "https://github.com/FeromonDE/ZhiThemes/tree/" + commit,
+          })
+          p.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n")
+          print("Verified ZhiThemes 478 SHA256:", checksum)
+          PY
+      - name: Commit catalog release
+        working-directory: catalog
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add payloads.json
+          git add -f releases/478/ZhiThemes.elf
+          git commit -m "Publish verified ZhiThemes build 478 in Payload Manager catalog"
+          git push origin HEAD:payload-catalog
