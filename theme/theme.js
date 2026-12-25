@@ -6561,7 +6561,7 @@
     if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0)
       return words[0] + ': —';
     if (seconds < 3600) return words[0] + ': ' + Math.floor(seconds / 60) + ' ' + words[2];
-    return words[0] + ': ' + Math.floor(seconds / 3600) + ' ' + words[1];
+    return words[0] + ': ' + Math.round(seconds / 3600) + ' ' + words[1];
   }
   if (APP === 'home' && THEME.playTimeOn && !PLAIN) {
     globalThis.__ztPlaytime = function (id, seconds, user) {
