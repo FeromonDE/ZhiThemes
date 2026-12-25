@@ -1,8 +1,6 @@
 name: ZhiThemes 480 (local play time)
 on:
   workflow_dispatch:
-  push:
-    branches: [build/zhithemes-480]
 permissions:
   contents: read
 jobs:
@@ -93,54 +91,3 @@ jobs:
             release/ZhiThemes.elf.sha256
           retention-days: 30
           if-no-files-found: error
-
-  publish:
-    needs: elf
-    if: github.event_name == 'push' && github.ref == 'refs/heads/build/zhithemes-480'
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-      actions: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: payload-catalog
-          path: catalog
-      - uses: actions/download-artifact@v4
-        with:
-          name: ZhiThemes-build480
-          path: ${{ runner.temp }}/zhithemes480
-      - name: Publish verified 480 to catalog
-        run: |
-          cd catalog
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, shutil
-          artifact = pathlib.Path(os.environ['RUNNER_TEMP'])/'zhithemes480'
-          elf = artifact/'ZhiThemes.elf'
-          digest = hashlib.sha256(elf.read_bytes()).hexdigest()
-          assert digest == (artifact/'ZhiThemes.elf.sha256').read_text().split()[0]
-          path = pathlib.Path('payloads.json')
-          data = json.loads(path.read_text())
-          entry = next(x for x in data['payloads'] if x['id'] == 'zhithemes')
-          assert entry['version'] == '0.1.1-alpha.479', entry
-          dst = pathlib.Path('releases/480/ZhiThemes.elf')
-          assert not dst.exists()
-          dst.parent.mkdir(parents=True, exist_ok=True)
-          shutil.copyfile(elf, dst)
-          assert hashlib.sha256(dst.read_bytes()).hexdigest() == digest
-          sha = os.environ['GITHUB_SHA']
-          entry.update(version='0.1.1-alpha.480',
-                       url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/480/ZhiThemes.elf',
-                       description='Custom themes for PS5 Home. Build 480 adds an optional local total play time card; preserves 479 fixes and SDK through 14.42. Console validation pending.',
-                       last_update='2026-12-25', checksum=digest,
-                       details_url=f'https://raw.githubusercontent.com/FeromonDE/ZhiThemes/{sha}/README.md',
-                       source=f'https://github.com/FeromonDE/ZhiThemes/tree/{sha}')
-          path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
-          print('Verified catalog ELF SHA-256:',digest)
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add payloads.json
-          git add -f releases/480/ZhiThemes.elf
-          git commit -m "Publish ZhiThemes 480: local total play time"
-          git push origin HEAD:payload-catalog
