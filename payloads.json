@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/477/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 477: SDK 14.23 candidate; console validation pending.",
-      "version": "0.1.1-alpha.477",
-      "last_update": "2026-12-23",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/478/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 478: SDK adds 14.40/14.42; console validation pending.",
+      "version": "0.1.1-alpha.478",
+      "last_update": "2026-12-25",
       "category": "Customization",
-      "checksum": "6f86938e6eb4abaead83a3bc251e3de2a969c10b2cf2cfba1f79c2670aee6135",
+      "checksum": "4e3f51d88c493dc4cc703b9cb8d5064c8c4a7383eb8b522d4faa29492f28d430",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/8681b796ad2e198cf317d25fa26f9eea0f094585/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/8681b796ad2e198cf317d25fa26f9eea0f094585"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/69c26b7d3cecbac46cc4a8982c1c2d432b4bd819/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/69c26b7d3cecbac46cc4a8982c1c2d432b4bd819"
     },
     {
       "id": "ps5-playtime-control",
