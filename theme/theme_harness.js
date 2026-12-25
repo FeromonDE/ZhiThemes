@@ -181,6 +181,10 @@ const modules = {
   // entry: hub render (marginTop = SCALED - VERTICAL_HEIGHT_CHANGE)
   0: function (module, exports, req) {
     const j = req(2), c = req(24);
+    // Exact icon from the user's Home and hub bundles. Test the actual JSX wrapper.
+    exports.powerSaveIcons = [j.jsx('IconPS', { iconId: 'power_save' }),
+      j.jsxs('IconPS', { iconId: 'power_save' }), j.jsx('IconPS', { iconId: 'ps5' }),
+      j.jsx('Button', { iconId: 'power_save', focusable: true, onPress() {} })].map(Boolean);
     exports.hub = j.jsx('Hub', { HubCache: {}, hubStyles: {},
                                  marginTop: c.SCALED_EXP_SIZE - c.VERTICAL_HEIGHT_CHANGE });
     if (process.env.HARNESS_LIBRARY_LAYOUT) {
@@ -411,6 +415,7 @@ const out = {
   topBar: { tabs: entry.header.spaceSwitcherWrapper, icons: entry.header.systemWrapper },
   tabs: entry.tabs,
   icons: entry.icons,
+  powerSaveIcons: entry.powerSaveIcons,
   hubTitle: entry.hubTitle,
   hubCta: entry.hubCta,
   hubPreCta: entry.hubPreCta,

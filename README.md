@@ -17,6 +17,7 @@ This is not an app that looks like the PS5 menu. ZhiThemes changes the **real Sh
 <p align="center"><img src="docs/images/v0.1.1-changesv2.gif" alt="What's new in ZhiThemes 0.1.1" width="100%"></p>
 
 - **Automatic updates (upstream builds).** ZhiThemes checks GitHub for a new version and installs it from the Home. Every update is signed and checked, and if a new version ever brings the Home down twice, the previous one comes back by itself. **This fork keeps official updates disabled.** See [fork updates](docs/INSTALL.md#fork-updates).
+- **Fork build 479:** hides the decorative game power-saver icon on the themed Home and embedded game hub without changing the power-saving setting.
 - **Your PS5's language.** The 🎨 menu, folder menus, messages and empty tabs follow the system language (28 languages).
 - **New theme format.** A `.ztheme` is now a ZIP of the theme folder with one small `theme.json`. Old themes are converted by themselves.
 - **Editor on phones and tablets**, every tab reorganised, and a **PS5 system icon picker**.
@@ -204,7 +205,7 @@ Not affiliated with or endorsed by Sony Interactive Entertainment. "PlayStation"
 ### Supported
 
 - [x] PS5 firmware **9.00 – 13.60** (made on 9.60, confirmed on 13.60)
-- [ ] **14.23 / 14.40 / 14.42:** build 478 uses the upstream SDK revision that adds support through 14.42; console validation is pending. Firmware-specific legacy trophy and Control Center profiles are not assumed compatible.
+- [ ] **14.23 / 14.40 / 14.42:** build 479 uses the upstream SDK revision that adds support through 14.42; console validation is pending. Firmware-specific legacy trophy and Control Center profiles are not assumed compatible.
 - [x] PS5 firmware **4.03, 6.02, 7.00** (new in 0.1.1)
 
 ### Not tested

@@ -12462,6 +12462,17 @@
       if (!T.done['library games hidden']) done('library preview hidden without moving its focus layer');
     }
   }
+  /* The selected game's power-saver leaf is a decorative stock icon.
+     Hide only the exact glyph in the themed Home / embedded game hub.
+     Do not alter the system setting, a focusable control, or other badges. */
+  function hidePowerSaveIndicator(props) {
+    if (PLAIN || !props || typeof props !== 'object' ||
+        (APP !== 'home' && (APP !== 'hub' || fromLibrary()))) return false;
+    return (props.iconId === 'power_save' || props.icon === 'power_save') &&
+           props.focusable !== true && props.isFocusable !== true &&
+           typeof props.onPress !== 'function' && typeof props.onClick !== 'function' &&
+           typeof props.onSelect !== 'function' && typeof props.onActivate !== 'function';
+  }
   function wrapJsx(fn) {
     if (typeof fn !== 'function' || fn.__theme) return fn;
     var wrapped = function (type, props) {
@@ -12481,6 +12492,10 @@
           }
         }
         return fn.apply(this, arguments);
+      }
+      if (hidePowerSaveIndicator(props)) {
+        if (!T.done['power saver indicator hidden']) done('power saver indicator hidden');
+        return null;
       }
       /* focusShape: the focused tile's own shape (see FocusShapeSlot) */
       if (APP === 'home' && props && typeof props === 'object' && typeof props.testID === 'string' &&
@@ -13101,7 +13116,7 @@
   }
   function hookJsx(exp) {
     if (!T.Fragment && exp && exp.Fragment) T.Fragment = exp.Fragment;
-    var needed = (APP === 'home' && !PLAIN) || APP === 'library' || SYS_APP || (APP === 'media' && (THEME.hideMediaButtons || THEME.hideHints || THEME.titleX || THEME.titleY ||
+    var needed = ((APP === 'home' || APP === 'hub') && !PLAIN) || APP === 'library' || SYS_APP || (APP === 'media' && (THEME.hideMediaButtons || THEME.hideHints || THEME.titleX || THEME.titleY ||
                                                                                              THEME.titleFontSize || THEME.titleColor || THEME.titleFontStyle)) || THEME.measureScreen || DEBUG.on || titleMode() !== 'game' || THEME.fontStyle ||
                  THEME.tileNameFontStyle || THEME.searchIcon || THEME.settingsIcon ||
                  THEME.searchDetached || THEME.settingsDetached || THEME.profileDetached || THEME.iconsNav ||
