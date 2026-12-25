@@ -49,8 +49,12 @@ jobs:
               "ftpsrv-ng": ("drakmor/ftpsrv", "ftpsrv-ps5.elf"),
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
               "elkerninostuff": ("Fenix46/kstuff-ng-14.23", "kstuff.elf"),
+              "edigax-autoloader": ("Edigax/ps5-14xx-host", "ps5-14xx-webkit-autoloader-{edigax_version}.elf"),
           }
           new_rows = {
+              "edigax-autoloader": dict(name="PS5 14.xx WebKit AutoLoader (Edigax)", filename="ps5-14xx-webkit-autoloader.elf",
+                  description="Offline-capable WebKit AutoLoader and Home Screen tile for PS5 14.xx, based on ElNino. Experimental; see upstream firmware notes.",
+                  category="System & Jailbreak", author="Edigax", source="https://github.com/Edigax/ps5-14xx-host", min_fw="14.00", max_fw="14.42"),
               "autoloader-elnino": dict(name="Autoloader Elnino 14.xx", filename="webkit-autoloader-installer.elf",
                   description="Elnino WebKit autoloader installer with Payload Manager integration. See upstream notes for firmware compatibility.",
                   category="System & Jailbreak", author="FoundEternity",
@@ -104,6 +108,11 @@ jobs:
           def asset_filenames(template, tag):
               if isinstance(template, tuple):
                   return tuple(name for part in template for name in asset_filenames(part, tag))
+              if "{edigax_version}" in template:
+                  match = re.fullmatch(r"ps5-14xx-host-(v\d+(?:\.\d+)+)", tag)
+                  if not match:
+                      return ()
+                  return (template.format(edigax_version=match[1]),)
               if "{p2k_version}" in template:
                   match = re.fullmatch(r"v?(\d+(?:\.\d+)+)-p2k(?:\.(\d+))?", tag)
                   if not match:
