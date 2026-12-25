@@ -54,8 +54,12 @@ jobs:
               "kstuff-ng-mja00": ("mja00/kstuff-ng", "kstuff.elf"),
               "kstuff-ng-fastrace": ("eymenhuda/kstuff-ng-fastrace", "kstuff-ng-fastrace.elf"),
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
+              "pbz-fg": ("newHeath/pbz-fg", "pbz-fg-{tag}.elf"),
           }
           new_rows = {
+              "pbz-fg": dict(name="PBZ-FG (Phantom Blade Zero)", filename="pbz-fg.elf",
+                  description="Experimental FGNG frame generation for Phantom Blade Zero PPSA34579. See upstream notes for game-version and firmware compatibility.",
+                  category="Game Mods", author="newHeath", source="https://github.com/newHeath/pbz-fg", icon_key="pbz-fg"),
               "kstuff-ng-fastrace": dict(name="KStuff-NG FastRace (eymenhuda)", filename="kstuff-ng-fastrace.elf",
                   description="FastRace fork of ElKerninoStuff for PS5 14.xx. See upstream notes for firmware compatibility and testing.",
                   category="System & Jailbreak", author="eymenhuda", source="https://github.com/eymenhuda/kstuff-ng-fastrace", icon_key="kstuff-ng", min_fw="14.00", max_fw="14.42"),
