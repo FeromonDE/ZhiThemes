@@ -117,11 +117,11 @@
       "author": "FoundEternity",
       "source": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr",
       "id": "autoloader-elnino",
-      "version": "v0.1-14-pldmgr-r4",
-      "last_update": "2026-12-23",
-      "url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/download/v0.1-14-pldmgr-r4/webkit-autoloader-installer_v0.1-14-pldmgr-r4.elf",
-      "checksum": "82214a1a2c89d76a6fc738285833a740e425b86a1691839a7b0275cb1fdc54ba",
-      "details_url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/tag/v0.1-14-pldmgr-r4"
+      "version": "v1.0",
+      "last_update": "2026-12-25",
+      "url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/download/v1.0/webkit-autoloader-installer_v1.14.xx-pldmgr.elf",
+      "checksum": "0708b334af80a9e28e7b9594cdd04b07413ae9b50f37a32ada93a8954c297013",
+      "details_url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/tag/v1.0"
     },
     {
       "name": "ftpsrv NG (PS5)",
@@ -152,15 +152,15 @@
       "details_url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta14a"
     },
     {
-      "name": "ElKerninoStuff (KStuff-NG 14.23)",
+      "name": "ElKerninoStuff (KStuff-NG 14.xx)",
       "filename": "elkerninostuff.elf",
-      "description": "Community continuation for PS5 14.23. See upstream notes for supported firmware.",
+      "description": "Community continuation for PS5. Supported firmware profiles: 14.00, 14.10, 14.20, 14.22, 14.23, 14.40, 14.42.",
       "category": "System & Jailbreak",
       "author": "Fenix46",
       "source": "https://github.com/Fenix46/kstuff-ng-14.23",
       "icon_key": "kstuff-ng",
-      "min_fw": "14.23",
-      "max_fw": "14.23",
+      "min_fw": "14.00",
+      "max_fw": "14.42",
       "id": "elkerninostuff",
       "version": "v0.1.3",
       "last_update": "2026-12-25",
