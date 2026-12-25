@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/478/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 478: SDK adds 14.40/14.42; console validation pending.",
-      "version": "0.1.1-alpha.478",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/479/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 479 hides the game power-saver icon. SDK through 14.42; console validation pending.",
+      "version": "0.1.1-alpha.479",
       "last_update": "2026-12-25",
       "category": "Customization",
-      "checksum": "4e3f51d88c493dc4cc703b9cb8d5064c8c4a7383eb8b522d4faa29492f28d430",
+      "checksum": "3fdb84145f771aa24dc2caf79dd7ae379e61ff9ab5983132e34ddf2ef39723c2",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/69c26b7d3cecbac46cc4a8982c1c2d432b4bd819/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/69c26b7d3cecbac46cc4a8982c1c2d432b4bd819"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/0e406fd8e075ada00ee752ee4da6de058cb8a569/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/0e406fd8e075ada00ee752ee4da6de058cb8a569"
     },
     {
       "id": "ps5-playtime-control",
