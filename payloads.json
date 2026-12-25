@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/15488d89343b8fe1210b8d7ff5a3dd88cc83c0f0/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/ef3614996febab4bf6100e01efb2c600db5a1639/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -281,6 +281,21 @@
       "url": "https://github.com/eymenhuda/kstuff-ng-fastrace/releases/download/kstuff-ng-fastrace-v1.0/kstuff-ng-fastrace.elf",
       "checksum": "20fcc7518c2d883bc7834f3707f68449fe4197d9f1f291d777c03ce25a9ffbc6",
       "details_url": "https://github.com/eymenhuda/kstuff-ng-fastrace/releases/tag/kstuff-ng-fastrace-v1.0"
+    },
+    {
+      "name": "PBZ-FG (Phantom Blade Zero)",
+      "filename": "pbz-fg.elf",
+      "description": "Experimental FGNG frame generation for Phantom Blade Zero PPSA34579 v01.304.642. Quality 30→60 FPS, Balanced 40→120 FPS; MOTION default, optional FSR3. Tested on base PS5 FW 5.50 and PS5 Slim FW 13.60. Requires ShadowMount+; disable in-game Motion Blur.",
+      "category": "Game Mods",
+      "author": "newHeath",
+      "source": "https://github.com/newHeath/pbz-fg",
+      "id": "pbz-fg",
+      "version": "v0.4.1",
+      "last_update": "2026-12-24",
+      "url": "https://github.com/newHeath/pbz-fg/releases/download/v0.4.1/pbz-fg-v0.4.1.elf",
+      "checksum": "c4034d8e51dea2afd15907f2ffec9a3fd987a057611e7f96c7cd20b438e49b44",
+      "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.1",
+      "icon_key": "pbz-fg"
     }
   ]
 }
