@@ -52,9 +52,13 @@ jobs:
               "edigax-autoloader": ("Edigax/ps5-14xx-host", "ps5-14xx-webkit-autoloader-{edigax_version}.elf"),
               "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
               "kstuff-ng-mja00": ("mja00/kstuff-ng", "kstuff.elf"),
+              "kstuff-ng-fastrace": ("eymenhuda/kstuff-ng-fastrace", "kstuff-ng-fastrace.elf"),
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
           }
           new_rows = {
+              "kstuff-ng-fastrace": dict(name="KStuff-NG FastRace (eymenhuda)", filename="kstuff-ng-fastrace.elf",
+                  description="FastRace fork of ElKerninoStuff for PS5 14.xx. See upstream notes for firmware compatibility and testing.",
+                  category="System & Jailbreak", author="eymenhuda", source="https://github.com/eymenhuda/kstuff-ng-fastrace", icon_key="kstuff-ng", min_fw="14.00", max_fw="14.42"),
               "kstuff-ng-mja00": dict(name="KStuff-NG (mja00 Evergreen)", filename="kstuff-ng-mja00.elf",
                   description="Experimental 14.xx no-TF Evergreen build. See upstream notes for supported firmware and console testing.",
                   category="System & Jailbreak", author="mja00", source="https://github.com/mja00/kstuff-ng", icon_key="kstuff-ng"),
