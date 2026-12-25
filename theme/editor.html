@@ -6392,7 +6392,7 @@
     }
     if (e.id === 'playTime') {
       var pp = num(c.playTimeFontSize) || 24, mp = V.layout['home:playTime'];
-      var pw = Math.round(pp * 0.55 * 'Play time: 24 h 35 min'.length + pp * 7), ph = Math.round(pp * 1.9);
+      var pw = Math.round(pp * 0.55 * 'Play time: 24 h'.length + pp * 7), ph = Math.round(pp * 1.9);
       if (mp && mp.box) { pw = mp.box[2]; ph = mp.box[3]; }
       return { b: [num(c.playTimeX), num(c.playTimeY), pw, ph], measured: !!(mp && mp.box) };
     }
@@ -6762,7 +6762,7 @@
           (num(c.playTimeBgOpacity) > 0 ? '<div style="position:absolute;inset:0;border-radius:' + num(c.playTimeCorners) + 'px;background:' +
            html(c.playTimeBg || '#000') + ';opacity:' + num(c.playTimeBgOpacity) + '"></div>' : '') +
           '<div style="position:relative;padding:' + Math.round(pf * 0.3) + 'px ' + Math.round(pf * 0.6) + 'px">' +
-          'Play time: 24 h 35 min</div></div>';
+          'Play time: 24 h</div></div>';
     } else if (e.id === 'homeTrophies') {
       var tsc = num(c.fakeTrophiesScale) || 1, tf = (num(c.fakeTrophiesFontSize) || 27) * tsc, tc = html(c.fakeTrophiesColor || '#fff');
       var dots = ['#c9d6e3', '#e8c35a', '#c0c4c8', '#c98a5a'].map(function (col, i) {
