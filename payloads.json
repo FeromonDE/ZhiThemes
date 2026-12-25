@@ -227,6 +227,35 @@
       "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.4/eymenhuda-elninoautoloader.elf",
       "checksum": "44f71920066b884234cf74ac89fb5346eda90d173cccd5c1f5ed7b5a84a873bc",
       "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.4"
+    },
+    {
+      "name": "KStuff-NG (mja00 Evergreen)",
+      "filename": "kstuff-ng-mja00.elf",
+      "description": "Experimental 14.xx no-TF Evergreen build. See upstream notes for supported firmware and console testing.",
+      "category": "System & Jailbreak",
+      "author": "mja00",
+      "source": "https://github.com/mja00/kstuff-ng",
+      "icon_key": "kstuff-ng",
+      "id": "kstuff-ng-mja00",
+      "version": "evergreen-0a48673-65bfd555",
+      "last_update": "2026-12-25",
+      "url": "https://github.com/mja00/kstuff-ng/releases/download/evergreen/kstuff.elf",
+      "checksum": "65bfd5554bbe4240145105533a29aa56199ff95270368032467a8d2491626186",
+      "details_url": "https://github.com/mja00/kstuff-ng/releases/tag/evergreen"
+    },
+    {
+      "name": "Prism5",
+      "filename": "prism5.elf",
+      "description": "Experimental PS5 upscaling and frame-generation payload. See upstream notes for game and firmware compatibility.",
+      "category": "Game Mods",
+      "author": "HSgod",
+      "source": "https://github.com/HSgod/Prism5",
+      "id": "prism5",
+      "version": "v0.2.0",
+      "last_update": "2026-12-24",
+      "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0/prism5-a7c0ed9.elf",
+      "checksum": "57e144ab89124818dee6dfe464cb83147a40e1c28db1d328ed22e8e7e73d0f19",
+      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0"
     }
   ]
 }
