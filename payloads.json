@@ -195,6 +195,22 @@
       "author": "Elnino contributors (14.40 patch)",
       "details_url": "https://github.com/BreadJS/elnino/commit/6047542d898e69f6f885607045421191e2ef3f04",
       "source": "https://github.com/BreadJS/elnino/blob/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf"
+    },
+    {
+      "name": "PS5 14.xx WebKit AutoLoader (Edigax)",
+      "filename": "ps5-14xx-webkit-autoloader.elf",
+      "description": "Offline-capable WebKit AutoLoader and Home Screen tile for PS5 14.xx, based on ElNino. Experimental; see upstream firmware notes.",
+      "category": "System & Jailbreak",
+      "author": "Edigax",
+      "source": "https://github.com/Edigax/ps5-14xx-host",
+      "min_fw": "14.00",
+      "max_fw": "14.42",
+      "id": "edigax-autoloader",
+      "version": "ps5-14xx-host-v1.0.6",
+      "last_update": "2026-12-25",
+      "url": "https://github.com/Edigax/ps5-14xx-host/releases/download/ps5-14xx-host-v1.0.6/ps5-14xx-webkit-autoloader-v1.0.6.elf",
+      "checksum": "67813d35647357181a2583e26148e1f0963bcc32c85f1c705a7970430e766500",
+      "details_url": "https://github.com/Edigax/ps5-14xx-host/releases/tag/ps5-14xx-host-v1.0.6"
     }
   ]
 }
