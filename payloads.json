@@ -211,6 +211,22 @@
       "url": "https://github.com/Edigax/ps5-14xx-host/releases/download/ps5-14xx-host-v1.0.6/ps5-14xx-webkit-autoloader-v1.0.6.elf",
       "checksum": "67813d35647357181a2583e26148e1f0963bcc32c85f1c705a7970430e766500",
       "details_url": "https://github.com/Edigax/ps5-14xx-host/releases/tag/ps5-14xx-host-v1.0.6"
+    },
+    {
+      "name": "ElNino AutoLoader (eymenhuda)",
+      "filename": "eymenhuda-elninoautoloader.elf",
+      "description": "Offline ElNino WebKit AutoLoader installer for PS5 14.xx with integrated Payload Manager. See upstream notes for supported firmware.",
+      "category": "System & Jailbreak",
+      "author": "eymenhuda",
+      "source": "https://github.com/eymenhuda/elnino-autoloader",
+      "min_fw": "14.00",
+      "max_fw": "14.42",
+      "id": "eymenhuda-autoloader",
+      "version": "elnino-v1.0.4",
+      "last_update": "2026-12-25",
+      "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.4/eymenhuda-elninoautoloader.elf",
+      "checksum": "44f71920066b884234cf74ac89fb5346eda90d173cccd5c1f5ed7b5a84a873bc",
+      "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.4"
     }
   ]
 }
