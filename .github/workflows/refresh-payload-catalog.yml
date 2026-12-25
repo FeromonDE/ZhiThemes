@@ -136,6 +136,11 @@ jobs:
                           continue
                       assets = [a for a in r.get("assets", []) if a.get("name") in filenames
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
+                      if identity == "autoloader-elnino" and not assets:
+                          # The published release tag and installer filename may differ.
+                          assets = [a for a in r.get("assets", [])
+                                    if re.fullmatch(r"webkit-autoloader-installer_[A-Za-z0-9._-]+\.elf", a.get("name", ""))
+                                    and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if identity == "shadowmountplus" and len(assets) > 1:
                           # Prefer the directly published ELF when both are available.
                           assets = [a for a in assets if a["name"] == "shadowmountplus.elf"]
@@ -177,6 +182,16 @@ jobs:
                       updated.pop("max_fw", None)
                       if match:
                           updated.update(min_fw=match[1], max_fw=match[2])
+                  if identity == "elkerninostuff":
+                      notes = release.get("body") or ""
+                      profiles = re.search(r"Supported profiles are ([0-9., /and]+)\.", notes, re.I)
+                      if profiles:
+                          firmwares = re.findall(r"\d+\.\d+", profiles[1])
+                          if firmwares:
+                              ordered = sorted(set(firmwares), key=lambda fw: tuple(map(int, fw.split("."))))
+                              updated.update(name="ElKerninoStuff (KStuff-NG 14.xx)",
+                                             min_fw=ordered[0], max_fw=ordered[-1],
+                                             description="Community continuation for PS5. Supported firmware profiles: " + ", ".join(ordered) + ".")
                   if identity == "kstuff-ng-p2k" and tag != row.get("version"):
                       updated["description"] = "Pharaoh2k's startup-optimized KStuff-NG fork. See upstream release notes for changes and firmware compatibility."
                   if not rows:
