@@ -51,8 +51,16 @@ jobs:
               "elkerninostuff": ("Fenix46/kstuff-ng-14.23", "kstuff.elf"),
               "edigax-autoloader": ("Edigax/ps5-14xx-host", "ps5-14xx-webkit-autoloader-{edigax_version}.elf"),
               "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
+              "kstuff-ng-mja00": ("mja00/kstuff-ng", "kstuff.elf"),
+              "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
           }
           new_rows = {
+              "kstuff-ng-mja00": dict(name="KStuff-NG (mja00 Evergreen)", filename="kstuff-ng-mja00.elf",
+                  description="Experimental 14.xx no-TF Evergreen build. See upstream notes for supported firmware and console testing.",
+                  category="System & Jailbreak", author="mja00", source="https://github.com/mja00/kstuff-ng", icon_key="kstuff-ng"),
+              "prism5": dict(name="Prism5", filename="prism5.elf",
+                  description="Experimental PS5 upscaling and frame-generation payload. See upstream notes for game and firmware compatibility.",
+                  category="Game Mods", author="HSgod", source="https://github.com/HSgod/Prism5"),
               "eymenhuda-autoloader": dict(name="ElNino AutoLoader (eymenhuda)", filename="eymenhuda-elninoautoloader.elf",
                   description="Offline ElNino WebKit AutoLoader installer for PS5 14.xx with integrated Payload Manager. See upstream notes for supported firmware.",
                   category="System & Jailbreak", author="eymenhuda", source="https://github.com/eymenhuda/elnino-autoloader", min_fw="14.00", max_fw="14.42"),
@@ -154,6 +162,10 @@ jobs:
                           assets = [a for a in r.get("assets", [])
                                     if re.fullmatch(r"webkit-autoloader-installer_[A-Za-z0-9._-]+\.elf", a.get("name", ""))
                                     and a.get("state") == "uploaded" and a.get("size", 0) > 0]
+                      if identity == "prism5" and not assets:
+                          assets = [a for a in r.get("assets", [])
+                                    if re.fullmatch(r"prism5-[0-9a-fA-F]{7,40}\.elf", a.get("name", ""))
+                                    and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if identity == "shadowmountplus" and len(assets) > 1:
                           # Prefer the directly published ELF when both are available.
                           assets = [a for a in assets if a["name"] == "shadowmountplus.elf"]
@@ -165,10 +177,13 @@ jobs:
                   tag = release["tag_name"]
                   filename = asset["name"]
                   date = release["published_at"][:10]
-                  old = next((r for r in published if r["tag_name"] == row.get("version")), None)
+                  previous_tag = row.get("version")
+                  if identity == "kstuff-ng-mja00" and (previous_tag or "").startswith("evergreen-"):
+                      previous_tag = "evergreen"
+                  old = next((r for r in published if r["tag_name"] == previous_tag), None)
                   if old and release["published_at"] < old["published_at"]:
                       continue
-                  if not old and tag != row.get("version") and date <= row.get("last_update", ""):
+                  if not old and tag != previous_tag and date <= row.get("last_update", ""):
                       print(f"{identity}: refusing possible downgrade")
                       continue
                   url = asset["browser_download_url"]
@@ -183,8 +198,22 @@ jobs:
                   checksum = digest[7:].lower()
                   if identity == "shadowmountplus" and filename.endswith(".zip"):
                       url, checksum = shadowmount_elf(tag, asset, checksum)
+                  version = tag
+                  if identity == "kstuff-ng-mja00" and tag == "evergreen":
+                      notes = release.get("body") or ""
+                      commit = re.search(r"Commit:\s*([0-9a-fA-F]{40})\b", notes)
+                      declared = re.search(r"SHA-256:\s*`?([0-9a-fA-F]{64})\b", notes)
+                      if not commit or not declared or declared[1].lower() != checksum:
+                          if rows:
+                              print(f"{identity}: upstream Evergreen update not yet consistent; keeping previous entry")
+                              continue
+                          raise ValueError("Evergreen commit or SHA-256 metadata mismatch")
+                      version = "evergreen-" + commit[1][:7].lower() + "-" + checksum[:8]
+                      asset_date = (asset.get("updated_at") or asset.get("created_at") or "")[:10]
+                      if re.fullmatch(r"\d{4}-\d{2}-\d{2}", asset_date):
+                          date = asset_date
                   updated = dict(row)
-                  updated.update(version=tag, last_update=date, url=url,
+                  updated.update(version=version, last_update=date, url=url,
                                  checksum=checksum, details_url=release["html_url"])
                   if identity == "gtavi-unlockfps" and filename.startswith("ViceTuner_"):
                       updated.update(name="ViceTuner", source="https://github.com/" + repo, description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
