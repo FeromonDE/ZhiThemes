@@ -32,6 +32,7 @@ along with this program; see the file COPYING. If not, see
 #include "zt_paths.hpp"
 #include "zt_power.hpp"
 #include "zt_stats.hpp"
+#include "zt_playtime.hpp"
 #include "theme_web.hpp"
 #include "toolbox_i18n.hpp"
 #include "ucred.h"
@@ -1320,8 +1321,10 @@ int zhithemes_main(pid_t pid, uint64_t old_authid, const OrbisKernelSwVersion &s
       zt_log_box_sync(); /* flight recorder to the disk */
     }
     const bool ready = zt_power_theme_ready();
-    if (ready)
+    if (ready) {
       theme_watch_trophy_game();
+      zt_playtime_tick();
+    }
     zt_game_fps_sample(ready);
     if (ready)
       zt_log_home_watch(); /* a reload with no theme.js in the Home (stuck JS thread) */

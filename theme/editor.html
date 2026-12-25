@@ -771,6 +771,14 @@
     playInfoBg: ['Play info background', ''],
     playInfoBgOpacity: ['Play info background opacity', '0 = no background'],
     playInfoCorners: ['Play info corners', ''],
+    playTimeOn: ['Total play time', 'Show the focused game’s total time stored locally for the active PS5 user'],
+    playTimeX: ['Play time X', 'Distance from the left'],
+    playTimeY: ['Play time Y', 'Distance from the top'],
+    playTimeFontSize: ['Play time text size', ''],
+    playTimeColor: ['Play time text colour', ''],
+    playTimeBg: ['Play time background', ''],
+    playTimeBgOpacity: ['Play time background opacity', '0 = no background'],
+    playTimeCorners: ['Play time corners', ''],
     animTabs: ['Tab animations', 'The row slides in from the side of the new tab, and the tab panel moves to the new tab like a worm'],
     animTabsMs: ['Duration', ''],
     animTabsSlide: ['Distance', 'How far the row comes from'],
@@ -1601,6 +1609,8 @@
     fakeTrophiesBgOpacity: [0, 1, 0.05, '%', 'None'], fakeTrophiesCorners: [0, 60, 1, 'px'], fakeTrophiesX: [0, 1920, 1, 'px'],
     fakeTrophiesY: [0, 1080, 1, 'px'], playInfoFontSize: [10, 60, 1, 'px'], playInfoBgOpacity: [0, 1, 0.05, '%', 'None'],
     playInfoCorners: [0, 60, 1, 'px'], playInfoX: [0, 1920, 1, 'px'], playInfoY: [0, 1080, 1, 'px'],
+    playTimeCorners: [0, 60, 1, 'px'], playTimeX: [0, 1920, 1, 'px'], playTimeY: [0, 1080, 1, 'px'],
+    playTimeFontSize: [10, 60, 1, 'px'], playTimeBgOpacity: [0, 1, 0.05, '%', 'None'],
     padInfoSize: [0, 96, 1, 'px', 'As icons'], padInfoFontSize: [10, 48, 1, 'px'], topBarOpacity: [0, 1, 0.05, '%']
   };
   /* the largest value of a field that depends on another one (corners: a
@@ -1704,7 +1714,7 @@
      can be set back */
   var RETIRED = /^(sysListCorners|sysTabCorners|sysSwitchThumbOffColor|sysSwitchIconColor|menuHideIds|textShadow|textShadowColor|textShadowOpacity|bgDim|bgDimColor|hideTiles|downloadBarColor|downloadBarBgColor|nameCopyShadow|userShadow|footerShadow|homeMusicPlayer|tabsCenter|tabsAnchor|panelTintOn|panelTintColor|panelTintStrength|panelTintOpacity|iconTintOn|iconTintColor|focusIntensity|focusShimmerSpeed|trophiesX|trophiesY|trophiesCorners|trophiesOpacity|systemFontBold|systemFontItalic|systemFontBoldItalic|systemFontMissing|elementFont|fontStyle)$/;
   function retiredNow(f) { return RETIRED.test(f.key) && f.value === factoryOf(f.hint); }
-  var COLOUR_KEY = /Color$|^(topBarBg|footerBg|box\d|tabsGroupBg|nameCopyBg|playInfoBg|fakeTrophiesBg|shellBgGlow|foldersStripBg)$/;
+  var COLOUR_KEY = /Color$|^(topBarBg|footerBg|box\d|tabsGroupBg|nameCopyBg|playInfoBg|playTimeBg|fakeTrophiesBg|shellBgGlow|foldersStripBg)$/;
   var RGB_KEY = /^focus(Line|Glow)R$/, RGB_FOLDED = /^focus(Line|Glow)[GB]$/;
   function isColourKey(k) { return COLOUR_KEY.test(k); }
   var cssProbe = null;
@@ -5782,6 +5792,9 @@
     { id: 'playInfo', name: 'ZhiThemes play info', app: 'home', toggle: 'playInfoOn',
       mx: 'playInfoX', my: 'playInfoY',
       extra: ['playInfoFontSize', 'playInfoColor', 'playInfoBg', 'playInfoBgOpacity', 'playInfoCorners'] },
+    { id: 'playTime', name: 'Total play time', app: 'home', toggle: 'playTimeOn',
+      mx: 'playTimeX', my: 'playTimeY',
+      extra: ['playTimeFontSize', 'playTimeColor', 'playTimeBg', 'playTimeBgOpacity', 'playTimeCorners'] },
     { id: 'box1', name: 'Box 1', app: 'home', toggle: 'box1On', behind: true, boxKey: 'box1',
       mx: 'box1X', my: 'box1Y', growW: 'box1Width', growH: 'box1Height',
       extra: ['box1', 'box1Opacity', 'box1Corners', 'box1Width', 'box1Height'] },
@@ -5929,6 +5942,8 @@
            '#Extra tabs', 'tabRecentOn', 'tabRecentMax', 'tabFavOn', 'tabFavFirst', 'tabNeverOn', 'favMenu',
            '#Animation', 'animTabs', 'animTabsMs', 'animTabsSlide', 'animFav'],
     playInfo: ['#Look', 'playInfoFontSize', 'playInfoColor', 'playInfoBg', 'playInfoBgOpacity', 'playInfoCorners',
+               '#Animation', 'animInfo'],
+    playTime: ['#Look', 'playTimeFontSize', 'playTimeColor', 'playTimeBg', 'playTimeBgOpacity', 'playTimeCorners',
                '#Animation', 'animInfo'],
     user: ['#Look', 'userFontSize', 'userFontStyle', 'userColor', 'userAlign', 'userWidth', 'userShadow', 'userDot', 'userDotColor',
            '#Avatar', 'avatarOn', 'avatar'],
@@ -6375,6 +6390,12 @@
       if (mp && mp.box) { pw = mp.box[2]; ph = mp.box[3]; }
       return { b: [num(c.playInfoX), num(c.playInfoY), pw, ph], measured: !!(mp && mp.box) };
     }
+    if (e.id === 'playTime') {
+      var pp = num(c.playTimeFontSize) || 24, mp = V.layout['home:playTime'];
+      var pw = Math.round(pp * 0.55 * 'Play time: 24 h 35 min'.length + pp * 7), ph = Math.round(pp * 1.9);
+      if (mp && mp.box) { pw = mp.box[2]; ph = mp.box[3]; }
+      return { b: [num(c.playTimeX), num(c.playTimeY), pw, ph], measured: !!(mp && mp.box) };
+    }
     if (e.id === 'homeTrophies') {
       var tp = num(c.fakeTrophiesFontSize) || 27, ts = num(c.fakeTrophiesScale) || 1;
       var tw = Math.round(tp * (c.fakeTrophiesTotals ? 17 : 13.5)), th2 = Math.round(tp * (c.fakeTrophiesProgress ? 4.1 : 2.7));
@@ -6735,6 +6756,13 @@
            html(c.playInfoBg || '#000') + ';opacity:' + num(c.playInfoBgOpacity) + '"></div>' : '') +
           '<div style="position:relative;padding:' + Math.round(pf * 0.3) + 'px ' + Math.round(pf * 0.6) + 'px">' +
           'Last played: 3 days ago</div></div>';
+    } else if (e.id === 'playTime') {
+      var pf = num(c.playTimeFontSize) || 24;
+      s = '<div style="width:100%;height:100%;position:relative;font-size:' + pf + 'px;color:' + html(c.playTimeColor || '#fff') + ';white-space:nowrap">' +
+          (num(c.playTimeBgOpacity) > 0 ? '<div style="position:absolute;inset:0;border-radius:' + num(c.playTimeCorners) + 'px;background:' +
+           html(c.playTimeBg || '#000') + ';opacity:' + num(c.playTimeBgOpacity) + '"></div>' : '') +
+          '<div style="position:relative;padding:' + Math.round(pf * 0.3) + 'px ' + Math.round(pf * 0.6) + 'px">' +
+          'Play time: 24 h 35 min</div></div>';
     } else if (e.id === 'homeTrophies') {
       var tsc = num(c.fakeTrophiesScale) || 1, tf = (num(c.fakeTrophiesFontSize) || 27) * tsc, tc = html(c.fakeTrophiesColor || '#fff');
       var dots = ['#c9d6e3', '#e8c35a', '#c0c4c8', '#c98a5a'].map(function (col, i) {
@@ -6923,6 +6951,7 @@
   var BASIC = {
     tabs: ['tabsSpacing', 'tabsFontSize', 'tabsColor', 'tabsIconsOn', 'tabsIconSize', 'tabsGameIcon', 'tabsMediaIcon', 'tabsRecentIcon', 'tabsFavIcon', 'tabsNeverIcon', 'tabsPillOn', 'tabRecentOn', 'tabFavOn', 'tabNeverOn'],
     playInfo: ['playInfoFontSize', 'playInfoColor'],
+    playTime: ['playTimeFontSize', 'playTimeColor'],
     user: ['userFontSize', 'userColor', 'avatarOn', 'avatar'],
     topBarBgEl: ['topBarBg', 'topBarBgOpacity', 'topBarBgCorners'],
     search: ['searchIcon', 'iconSize', 'hideIconLabels'],
@@ -6985,7 +7014,7 @@
                     'the handle on the focused tile changes its size. Elements snap to the edges and centres of the others.</p>';
       var GROUPS = [['Top bar', ['tabs', 'search', 'settings', 'profile', 'powerBtn', 'trophyBtn', 'padInfo', 'clock', 'ownClock', 'user', 'topBarBgEl']],
                     ['Game row', ['row', 'focusTile', 'tileName', 'fakeTitle', 'logo', 'folderTitle', 'folderStrip', 'optionsMenu']],
-                    ['Game hub', ['title', 'buttons', 'trophies', 'homeTrophies', 'playInfo', 'friends']],
+                    ['Game hub', ['title', 'buttons', 'trophies', 'homeTrophies', 'playInfo', 'playTime', 'friends']],
                     ['Footer & boxes', ['footer', 'box1', 'box2', 'box3']],
                     ['Icons only to see', ['deco1', 'deco2', 'deco3', 'deco4']],
                     ['Whole screen', VIRT.map(function (m) { return m.id; })],
@@ -7228,7 +7257,7 @@
     var layers = document.getElementById('vlayers');
     [['topBarBgOn', 'Top bar background'], ['ownClock', 'Own clock'], ['user', 'User name'], ['__fake', 'Fake title'], ['logoOn', 'Game logo'],
      ['footer', 'Footer'], ['box1On', 'Box 1'], ['box2On', 'Box 2'],
-     ['box3On', 'Box 3'], ['fakeTrophies', 'Fake trophies'], ['playInfoOn', 'Play info'], ['deco1On', 'Icon 1'], ['deco2On', 'Icon 2'],
+     ['box3On', 'Box 3'], ['fakeTrophies', 'Fake trophies'], ['playInfoOn', 'Play info'], ['playTimeOn', 'Total play time'], ['deco1On', 'Icon 1'], ['deco2On', 'Icon 2'],
      ['deco3On', 'Icon 3'], ['deco4On', 'Icon 4'], ['powerBtnOn', 'Power button'], ['trophyBtnOn', 'Trophies button'],
      ['padInfoOn', 'Controller']].forEach(function (l) {
       var lab = document.createElement('label');
@@ -7243,7 +7272,7 @@
         if (cb.checked) V.sel = l[0] === 'topBarBgOn' ? 'topBarBgEl' : l[0] === 'footerBgOn' ? 'footerBgEl' :
                                 l[0] === '__fake' ? 'fakeTitle' : l[0] === 'logoOn' ? 'logo' : l[0] === 'user' ? 'user' : l[0] === 'ownClock' ? 'ownClock' :
                                 /^box\d/.test(l[0]) ? l[0].replace('On', '') :
-                                /Detached$/.test(l[0]) ? l[0] : l[0] === 'fakeTrophies' ? 'homeTrophies' : l[0] === 'playInfoOn' ? 'playInfo' :
+                                /Detached$/.test(l[0]) ? l[0] : l[0] === 'fakeTrophies' ? 'homeTrophies' : l[0] === 'playInfoOn' ? 'playInfo' : l[0] === 'playTimeOn' ? 'playTime' :
                                 /^deco\dOn$/.test(l[0]) ? l[0].replace('On', '') :
                                 /^(powerBtn|trophyBtn|padInfo)On$/.test(l[0]) ? l[0].replace('On', '') : 'footer';
         panel(); changed();
@@ -7397,7 +7426,8 @@
                                  'fakeTrophiesBgOpacity', 'fakeTrophiesCorners', 'fakeTrophiesTotals', 'fakeTrophiesProgress',
                                  'fakeTrophiesBarColor', 'fakeTrophiesX', 'fakeTrophiesY', 'playInfoOn', 'playInfoFontSize',
                                  'playInfoColor', 'playInfoBg', 'playInfoBgOpacity', 'playInfoCorners',
-                                 'playInfoX', 'playInfoY']]
+                                 'playInfoX', 'playInfoY', 'playTimeOn', 'playTimeFontSize', 'playTimeColor', 'playTimeBg', 'playTimeBgOpacity',
+                                 'playTimeCorners', 'playTimeX', 'playTimeY']]
     ],
     user: [
       ['User name and avatar', ['user', 'userFontSize', 'userColor', 'userFontStyle', 'userAlign', 'userWidth', 'userX', 'userY',
@@ -7580,6 +7610,8 @@
   DEPENDS.fakeTrophiesBarColor = function (c) { return c.fakeTrophies && c.fakeTrophiesProgress; };
   dependAll(['playInfoFontSize', 'playInfoColor', 'playInfoBg', 'playInfoBgOpacity', 'playInfoCorners',
              'playInfoX', 'playInfoY'], function (c) { return c.playInfoOn; });
+  dependAll(['playTimeFontSize', 'playTimeColor', 'playTimeBg', 'playTimeBgOpacity', 'playTimeCorners',
+             'playTimeX', 'playTimeY'], function (c) { return c.playTimeOn; });
   /* clock: the PS5 one, or the theme's own one */
   DEPENDS.hideClock = function (c) { return !c.ownClock; };
   dependAll(['clockFontSize', 'clockColor', 'clockFontStyle', 'clockGap', 'clockX', 'clockY'],

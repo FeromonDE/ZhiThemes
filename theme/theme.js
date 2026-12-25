@@ -104,6 +104,14 @@
     playInfoBg: '#000000',   /* background colour ('#000000') */
     playInfoBgOpacity: 0.45, /* background opacity, 0 = none (0.45) */
     playInfoCorners: 16,     /* corner radius (16) */
+    playTimeOn: false,       /* total local play time (false) */
+    playTimeX: 172,          /* distance from the left (172) */
+    playTimeY: 820,          /* distance from the top (820) */
+    playTimeFontSize: 24,    /* text size (24) */
+    playTimeColor: '#ffffff', /* text colour ('#ffffff') */
+    playTimeBg: '#000000',   /* background colour ('#000000') */
+    playTimeBgOpacity: 0.45, /* background opacity (0.45) */
+    playTimeCorners: 16,     /* corner radius (16) */
     /* --- animations --- */
     /* the theme's own animations (native driver; animationSpeed also applies) */
     animTabs: true,          /* the row slides in from the side of the new tab when the tab changes, and the tab panel moves to the new tab like a worm (true) */
@@ -734,6 +742,7 @@
   var PLAIN = STOCK || !!globalThis.__ztDiagPlain;
   if (PLAIN) {
     THEME.fakeTrophies = false;
+    THEME.playTimeOn = false;
     THEME.folders = '';
     THEME.animToast = false;
     if (!globalThis.__ztDiag) THEME.debugOverlay = false;
@@ -5954,7 +5963,7 @@
   /* the space of the focused tile (the hub viewer hears of each one) */
   function hookHubViewer(exp) {
     var use = exp && exp.useHubViewer;
-    if (APP !== 'home' || !(extraTabs().length || THEME.playInfoOn) || typeof use !== 'function' || use.__theme) return;
+    if (APP !== 'home' || !(extraTabs().length || THEME.playInfoOn || THEME.playTimeOn) || typeof use !== 'function' || use.__theme) return;
     var changes = new WeakMap();
     var wrapped = function (options) {
       if (options && typeof options.onChange === 'function') {
@@ -6534,6 +6543,79 @@
     if (THEME.measureScreen) withMeasure('playInfo', props);
     if (!T.done['play info']) done('play info');
     return infoAnim('theme-play-info-anim', id, React.createElement(rn.View, props, children));
+  }
+
+  /* Total local play time. It is not a timer started by the theme. */
+  function playTimeTitle() {
+    var id = /^[A-Z]{4}\d{5}$/.test(T.viewerId || '') ? T.viewerId : T.focusedId;
+    if (T.folderSel || (typeof T.viewerId === 'string' && T.viewerId.indexOf(FOLDER) === 0)) {
+      var sg = stripGame();
+      id = sg ? sg.game.id : '';
+    }
+    return T.space !== 'media' && /^(PPSA|CUSA)\d{5}$/.test(id || '') ? id : '';
+  }
+  function playedTimeText(seconds, lang) {
+    var code = String(lang || 'en').toLowerCase().split(/[-_]/)[0];
+    var words = code === 'ru' ? ['Время игры', 'ч', 'мин'] :
+      code === 'de' ? ['Spielzeit', 'Std.', 'Min.'] : ['Play time', 'h', 'min'];
+    if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0)
+      return words[0] + ': —';
+    var minutes = Math.floor(seconds / 60), h = Math.floor(minutes / 60), m = minutes % 60;
+    return words[0] + ': ' + (h ? h + ' ' + words[1] + (m ? ' ' : '') : '') +
+      (m || !h ? m + ' ' + words[2] : '');
+  }
+  if (APP === 'home' && THEME.playTimeOn && !PLAIN) {
+    globalThis.__ztPlaytime = function (id, seconds, user) {
+      if (!id || id !== playTimeTitle() || typeof seconds !== 'number' || !isFinite(seconds) ||
+          seconds < -1 || seconds > 400000000 || Math.floor(seconds) !== seconds ||
+          typeof user !== 'number' || !isFinite(user)) return;
+      var old = T.playTimeSample;
+      if (old && old.id === id && old.user === user && old.seconds === seconds) return;
+      T.playTimeSample = { id: id, user: user, seconds: seconds };
+      setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
+    };
+  }
+  function HomePlayTime() {
+    var React = T.React, rn = T.rn;
+    var tick = React.useState(0)[1];
+    React.useEffect(function () {
+      var redraw = function () { tick(function (n) { return n + 1; }); };
+      var lists = [tileListeners, playListeners, folderListeners];
+      lists.forEach(function (l) { l.push(redraw); });
+      return function () {
+        lists.forEach(function (l) { var i = l.indexOf(redraw); if (i >= 0) l.splice(i, 1); });
+      };
+    }, []);
+    var id = playTimeTitle();
+    React.useEffect(function () {
+      if (!id) return;
+      function ask() {
+        if (playTimeTitle() === id) {
+          try { console.log('THEME-PLAYTIME ' + id); } catch (e) {}
+        }
+      }
+      ask();
+      var timer = setInterval(ask, 2000);
+      return function () { clearInterval(timer); };
+    }, [id]);
+    if (!id) return null;
+    var sample = T.playTimeSample;
+    var seconds = sample && sample.id === id ? sample.seconds : -1;
+    var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
+    var kids = [];
+    if (THEME.playTimeBgOpacity > 0)
+      kids.push(React.createElement(rn.View, { key: 'bg', style: {
+        position: 'absolute', left: 0, top: 0, right: 0, bottom: 0,
+        borderRadius: THEME.playTimeCorners || 0, backgroundColor: THEME.playTimeBg || '#000000',
+        opacity: THEME.playTimeBgOpacity } }));
+    kids.push(React.createElement(rn.Text, { key: 't', style: { fontSize: px, color: THEME.playTimeColor || '#ffffff' } },
+      playedTimeText(seconds, ZT_LANG)));
+    var props = { pointerEvents: 'none', focusable: false, style: { position: 'absolute',
+      left: THEME.playTimeX, top: THEME.playTimeY, paddingLeft: pad, paddingRight: pad,
+      paddingTop: Math.round(pad / 2), paddingBottom: Math.round(pad / 2) } };
+    if (THEME.measureScreen) withMeasure('playTime', props);
+    if (!T.done['play time']) done('play time');
+    return infoAnim('theme-play-time-anim', id, React.createElement(rn.View, props, kids));
   }
 
   /* only the Games row: full items (hubUri...), ending with the Game Library
@@ -13001,7 +13083,7 @@
            THEME.box1On || THEME.box2On || THEME.box3On || THEME.user ||
            THEME.searchDetached || THEME.settingsDetached || THEME.profileDetached || THEME.iconsNav ||
            THEME.fakeTrophies || THEME.deco1On || THEME.deco2On || THEME.deco3On || THEME.deco4On ||
-           THEME.folders || THEME.menuMove || THEME.playInfoOn || extraTabsOn() || THEME.animToast || THEME.debugOverlay ||
+           THEME.folders || THEME.menuMove || THEME.playInfoOn || THEME.playTimeOn || extraTabsOn() || THEME.animToast || THEME.debugOverlay ||
            (APP === 'home' && !PLAIN)) &&
           T.root && props && typeof props === 'object' && props.style === T.root) {
         var children = props.children;
@@ -13034,6 +13116,8 @@
           front.push(T.React.createElement(HomeTrophies, { key: 'theme-trophies' }));
         if (THEME.playInfoOn && T.React && APP === 'home')
           front.push(T.React.createElement(PlayInfo, { key: 'theme-play-info' }));
+        if (THEME.playTimeOn && T.React && APP === 'home' && !PLAIN)
+          front.push(T.React.createElement(HomePlayTime, { key: 'theme-play-time' }));
         if (toastOn())
           front.push(T.React.createElement(FavBurst, { key: 'theme-fav-burst' }));
         front = front.concat(decoElements());
@@ -13121,7 +13205,7 @@
                  THEME.tileNameFontStyle || THEME.searchIcon || THEME.settingsIcon ||
                  THEME.searchDetached || THEME.settingsDetached || THEME.profileDetached || THEME.iconsNav ||
                  THEME.fakeTrophies || THEME.folders || THEME.menuMove || THEME.menuNoDim ||
-                 THEME.tabsPillOn || THEME.playInfoOn || THEME.animToast || THEME.animButtons || THEME.debugOverlay ||
+                 THEME.tabsPillOn || THEME.playInfoOn || THEME.playTimeOn || THEME.animToast || THEME.animButtons || THEME.debugOverlay ||
                  customTilesUsed() || tileRatio() !== 1 || tileGap() !== 8 || tileTextHidden() ||
                  THEME.menuOffline || THEME.menuHideIds ||
                  THEME.textShadow > 0 || ps5IconHidden() || THEME.user ||

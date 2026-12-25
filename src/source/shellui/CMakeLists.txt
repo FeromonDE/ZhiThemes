@@ -117,6 +117,7 @@ if(ZT_SLIM_MODULE)
 		${D_SRC}/zt_sgdb.cpp
 		${D_SRC}/zt_sysicons.cpp
 		${D_SRC}/zt_stats.cpp
+		${D_SRC}/zt_playtime.cpp
 		${D_SRC}/zt_game_fps.cpp
 		${D_SRC}/zt_storage.cpp
 		${D_SRC}/zt_theme_json.cpp
@@ -153,6 +154,10 @@ target_link_libraries(zt_shellui PUBLIC "${PS5_PAYLOAD_SDK}/target/user/homebrew
 # zlib.h for the PNG reader that inflates a piece at a time, only there
 set_source_files_properties(src/zt_mosaic.cpp src/zt_install.cpp PROPERTIES
   COMPILE_OPTIONS "-isystem${PS5_PAYLOAD_SDK}/target/user/homebrew/include")
+# Local play-time statistics (read-only SQLite, ZhiThemes worker).
+set_source_files_properties(src/zt_playtime.cpp PROPERTIES
+  COMPILE_OPTIONS "-isystem${PS5_PAYLOAD_SDK}/target/user/homebrew/include")
+target_link_libraries(zt_shellui PUBLIC "${PS5_PAYLOAD_SDK}/target/user/homebrew/lib/libsqlite3.a")
 # SteamGridDB for the editor's Tiles tab (zt_sgdb.cpp): the homebrew
 # libcurl + OpenSSL and its CA bundle (built in with .incbin), as util's
 # cheat catalog uses them; only the ZhiThemes module has the real code

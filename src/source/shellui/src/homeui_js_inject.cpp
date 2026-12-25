@@ -19,6 +19,7 @@ later version. See LICENSE and NOTICE.  */
 #include "zt_brand.hpp"
 #include "zt_log.hpp"
 #include "zt_stats.hpp"
+#include "zt_playtime.hpp"
 #include "zt_game_fps.hpp"
 #include "theme_default_js.hpp"
 #include "theme_web.hpp"
@@ -4067,6 +4068,29 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       deliver_hub_data();
       return;
     }
+#if defined(ZHITHEMES) && ZHITHEMES
+    /* Read cached local statistics only; database I/O is on the worker. */
+    if (text.rfind("THEME-PLAYTIME ", 0) == 0) {
+      const std::string id = text.substr(15);
+      if (id.size() != 9 || !zt_playtime_title(id.c_str())) return;
+      MonoObject *executor = home_executor_here();
+      if (!executor || !g_eval_script) return;
+      int user = foreground_user_id();
+      {
+        std::lock_guard<std::mutex> guard(g_name_lock);
+        if (user != g_home_trophy_user) user = -1;
+      }
+      const int64_t seconds = zt_playtime_get(user, id.c_str());
+      const std::string src = "globalThis.__ztPlaytime && globalThis.__ztPlaytime('" +
+                              id + "'," + std::to_string(seconds) + "," + std::to_string(user) + ");";
+      MonoDomain *domain = mono_domain_get();
+      void *args[3] = {mono_string_new(domain, src.c_str()),
+                       mono_string_new(domain, "theme-playtime.js"), &g_eval_plain};
+      MonoObject *exc = nullptr;
+      mono_runtime_invoke(g_eval_script, executor, args, &exc);
+      return;
+    }
+#endif
     /* The FPS counter and debug panel receive samples on the Home's thread. */
     const bool fps_only = text == "THEME-FPS";
     if (fps_only || text == "THEME-STATS") {
