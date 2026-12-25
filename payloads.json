@@ -121,7 +121,8 @@
       "last_update": "2026-12-25",
       "url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/download/v1.0/webkit-autoloader-installer_v1.14.xx-pldmgr.elf",
       "checksum": "0708b334af80a9e28e7b9594cdd04b07413ae9b50f37a32ada93a8954c297013",
-      "details_url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/tag/v1.0"
+      "details_url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/tag/v1.0",
+      "icon_key": "autoloader-elnino"
     },
     {
       "name": "ftpsrv NG (PS5)",
@@ -135,7 +136,8 @@
       "last_update": "2026-12-24",
       "url": "https://github.com/drakmor/ftpsrv/releases/download/1.16.2-ng/ftpsrv-ps5.elf",
       "checksum": "284783dbf014235c44904ed83a2900398576191ce49dc2ccdc258d802a35a673",
-      "details_url": "https://github.com/drakmor/ftpsrv/releases/tag/1.16.2-ng"
+      "details_url": "https://github.com/drakmor/ftpsrv/releases/tag/1.16.2-ng",
+      "icon_key": "ftpsrv-ng"
     },
     {
       "name": "ShadowMountPlus",
@@ -149,7 +151,8 @@
       "last_update": "2026-12-23",
       "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/shadowmountplus/1.7beta14a/shadowmountplus.elf",
       "checksum": "5972bb863c056cbc8f01631386c091057dfdf00f0fdef2f18d8953672cec5808",
-      "details_url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta14a"
+      "details_url": "https://github.com/drakmor/ShadowMountPlus/releases/tag/1.7beta14a",
+      "icon_key": "shadowmountplus"
     },
     {
       "name": "ElKerninoStuff (KStuff-NG 14.xx)",
@@ -180,7 +183,8 @@
       "checksum": "c826e21b806fd9b3652993bb0fe10e38d7d9da7b7799cbc3f37b021d9d10273f",
       "author": "Deckerr97",
       "details_url": "https://github.com/kerrdec97/ps5-date-time-sync",
-      "source": "https://github.com/kerrdec97/ps5-date-time-sync/tree/272ad9b8df16fc0c1d5ab3a7321ecd23d784253d"
+      "source": "https://github.com/kerrdec97/ps5-date-time-sync/tree/272ad9b8df16fc0c1d5ab3a7321ecd23d784253d",
+      "icon_key": "ps5-date-time-sync"
     },
     {
       "id": "payload-manager-elnino",
@@ -194,7 +198,8 @@
       "checksum": "a8034055d6f9beaf4dffa4601d6505172579ab0c5f16874966f3bae89efce39f",
       "author": "Elnino contributors (14.40 patch)",
       "details_url": "https://github.com/BreadJS/elnino/commit/6047542d898e69f6f885607045421191e2ef3f04",
-      "source": "https://github.com/BreadJS/elnino/blob/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf"
+      "source": "https://github.com/BreadJS/elnino/blob/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf",
+      "icon_key": "payload-manager-elnino"
     },
     {
       "name": "PS5 14.xx WebKit AutoLoader (Edigax)",
@@ -210,7 +215,8 @@
       "last_update": "2026-12-25",
       "url": "https://github.com/Edigax/ps5-14xx-host/releases/download/ps5-14xx-host-v1.0.6/ps5-14xx-webkit-autoloader-v1.0.6.elf",
       "checksum": "67813d35647357181a2583e26148e1f0963bcc32c85f1c705a7970430e766500",
-      "details_url": "https://github.com/Edigax/ps5-14xx-host/releases/tag/ps5-14xx-host-v1.0.6"
+      "details_url": "https://github.com/Edigax/ps5-14xx-host/releases/tag/ps5-14xx-host-v1.0.6",
+      "icon_key": "edigax-autoloader"
     },
     {
       "name": "ElNino AutoLoader (eymenhuda)",
@@ -226,7 +232,8 @@
       "last_update": "2026-12-25",
       "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.4/eymenhuda-elninoautoloader.elf",
       "checksum": "44f71920066b884234cf74ac89fb5346eda90d173cccd5c1f5ed7b5a84a873bc",
-      "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.4"
+      "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.4",
+      "icon_key": "eymenhuda-autoloader"
     },
     {
       "name": "KStuff-NG (mja00 Evergreen)",
@@ -255,7 +262,8 @@
       "last_update": "2026-12-24",
       "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0/prism5-a7c0ed9.elf",
       "checksum": "57e144ab89124818dee6dfe464cb83147a40e1c28db1d328ed22e8e7e73d0f19",
-      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0"
+      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0",
+      "icon_key": "prism5"
     },
     {
       "name": "KStuff-NG FastRace (eymenhuda)",
