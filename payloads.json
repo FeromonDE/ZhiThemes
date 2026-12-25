@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/15488d89343b8fe1210b8d7ff5a3dd88cc83c0f0/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
