@@ -50,8 +50,12 @@ jobs:
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
               "elkerninostuff": ("Fenix46/kstuff-ng-14.23", "kstuff.elf"),
               "edigax-autoloader": ("Edigax/ps5-14xx-host", "ps5-14xx-webkit-autoloader-{edigax_version}.elf"),
+              "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
           }
           new_rows = {
+              "eymenhuda-autoloader": dict(name="ElNino AutoLoader (eymenhuda)", filename="eymenhuda-elninoautoloader.elf",
+                  description="Offline ElNino WebKit AutoLoader installer for PS5 14.xx with integrated Payload Manager. See upstream notes for supported firmware.",
+                  category="System & Jailbreak", author="eymenhuda", source="https://github.com/eymenhuda/elnino-autoloader", min_fw="14.00", max_fw="14.42"),
               "edigax-autoloader": dict(name="PS5 14.xx WebKit AutoLoader (Edigax)", filename="ps5-14xx-webkit-autoloader.elf",
                   description="Offline-capable WebKit AutoLoader and Home Screen tile for PS5 14.xx, based on ElNino. Experimental; see upstream firmware notes.",
                   category="System & Jailbreak", author="Edigax", source="https://github.com/Edigax/ps5-14xx-host", min_fw="14.00", max_fw="14.42"),
