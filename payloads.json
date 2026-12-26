@@ -228,11 +228,11 @@
       "min_fw": "14.00",
       "max_fw": "14.42",
       "id": "eymenhuda-autoloader",
-      "version": "elnino-v1.0.5",
-      "last_update": "2026-12-25",
-      "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.5/eymenhuda-elninoautoloader.elf",
-      "checksum": "55a6cbf5a974d3efe01324bb8bffa86e62aae25eebb4eca08c8efeef4625565e",
-      "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.5",
+      "version": "elnino-v1.0.6",
+      "last_update": "2026-12-26",
+      "url": "https://github.com/eymenhuda/elnino-autoloader/releases/download/elnino-v1.0.6/eymenhuda-elninoautoloader.elf",
+      "checksum": "6769b9d98fea6404e05abab11ba4c0409256c0bb49d50ebb9fdc66578edeead7",
+      "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.6",
       "icon_key": "eymenhuda-autoloader"
     },
     {
