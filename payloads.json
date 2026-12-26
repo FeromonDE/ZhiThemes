@@ -165,11 +165,11 @@
       "min_fw": "14.00",
       "max_fw": "14.42",
       "id": "elkerninostuff",
-      "version": "v0.1.4",
-      "last_update": "2026-12-25",
-      "url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/download/v0.1.4/kstuff.elf",
-      "checksum": "f8bcdcb34d06631cdc307df6a4b5aab83c09bb1fc6eb839470f4ddfbea02f4d9",
-      "details_url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/tag/v0.1.4"
+      "version": "v0.1.5",
+      "last_update": "2026-12-26",
+      "url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/download/v0.1.5/kstuff.elf",
+      "checksum": "0c6c39e512a52aba6f5075dbb699a60aa76f9848e13e4f323e7f4115c577a7c2",
+      "details_url": "https://github.com/Fenix46/kstuff-ng-14.xx/releases/tag/v0.1.5"
     },
     {
       "id": "ps5-date-time-sync",
@@ -244,10 +244,10 @@
       "source": "https://github.com/mja00/kstuff-ng",
       "icon_key": "kstuff-ng",
       "id": "kstuff-ng-mja00",
-      "version": "evergreen-0a48673-65bfd555",
-      "last_update": "2026-12-25",
+      "version": "evergreen-67def1e-72508441",
+      "last_update": "2026-12-26",
       "url": "https://github.com/mja00/kstuff-ng/releases/download/evergreen/kstuff.elf",
-      "checksum": "65bfd5554bbe4240145105533a29aa56199ff95270368032467a8d2491626186",
+      "checksum": "72508441e57268c05f00385dcf838ac8e0224f2938e0a2dcccd8e92d35842b8c",
       "details_url": "https://github.com/mja00/kstuff-ng/releases/tag/evergreen"
     },
     {
