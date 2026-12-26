@@ -45,7 +45,7 @@ jobs:
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
               "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
-              "autoloader-elnino": ("FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr", "webkit-autoloader-installer_{tag}.elf"),
+              "autoloader-elnino": ("FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr", ("eternity-elnino-autoloader_{tag}-pldmgr.elf", "webkit-autoloader-installer_{tag}.elf")),
               "ftpsrv-ng": ("drakmor/ftpsrv", "ftpsrv-ps5.elf"),
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
               "elkerninostuff": ("Fenix46/kstuff-ng-14.xx", "kstuff.elf"),
@@ -141,6 +141,13 @@ jobs:
                   return (template.format(p2k_version=version),)
               return (template.format(tag=tag),)
 
+          def autoloader_version(identity, tag):
+              patterns = {"autoloader-elnino": r"v(\d+(?:\.\d+)+)",
+                          "edigax-autoloader": r"ps5-14xx-host-v(\d+(?:\.\d+)+)"}
+              pattern = patterns.get(identity)
+              match = re.fullmatch(pattern, tag or "") if pattern else None
+              return tuple(map(int, match[1].split("."))) if match else None
+
           changed = False
           errors = []
           for identity, (repo, filename_template) in specs.items():
@@ -191,7 +198,17 @@ jobs:
                   old = next((r for r in published if r["tag_name"] == previous_tag), None)
                   if old and release["published_at"] < old["published_at"]:
                       continue
-                  if not old and tag != previous_tag and date <= row.get("last_update", ""):
+                  # Deleted/replaced releases can leave no publication timestamp for the old tag.
+                  # Permit a greater semantic version on the same day for known versioned autoloaders.
+                  candidate_version = autoloader_version(identity, tag)
+                  previous_version = autoloader_version(identity, previous_tag)
+                  known_versions = candidate_version is not None and previous_version is not None
+                  if known_versions and candidate_version < previous_version:
+                      print(f"{identity}: refusing version downgrade")
+                      continue
+                  same_day_upgrade = (known_versions and candidate_version > previous_version
+                                      and date == row.get("last_update", ""))
+                  if not old and tag != previous_tag and date <= row.get("last_update", "") and not same_day_upgrade:
                       print(f"{identity}: refusing possible downgrade")
                       continue
                   url = asset["browser_download_url"]
