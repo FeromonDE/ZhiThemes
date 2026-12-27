@@ -52,8 +52,12 @@ jobs:
               "kstuff-ng-14xx": ("EchoStretch/kstuff-ng", "kstuff-14xx.elf"),
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
               "pbz-fg": ("newHeath/pbz-fg", "pbz-fg-{tag}.elf"),
+              "save-my-saves": ("clarexfather/savemysaves-ps5", "Save-My-Saves.elf"),
           }
           new_rows = {
+              "save-my-saves": dict(name="Save My Saves", filename="Save-My-Saves.elf",
+                  description="Bidirectional cloud save synchronization for PS5 and PS4 games with Google Drive, automatic backup, profile separation and confirmed restores. See upstream notes for firmware compatibility.",
+                  category="Utilities & Tools", author="clarexfather", source="https://github.com/clarexfather/savemysaves-ps5", icon_key="save-my-saves"),
               "pbz-fg": dict(name="PBZ-FG (Phantom Blade Zero)", filename="pbz-fg.elf",
                   description="Experimental FGNG frame generation for Phantom Blade Zero PPSA34579. See upstream notes for game-version and firmware compatibility.",
                   category="Game Mods", author="newHeath", source="https://github.com/newHeath/pbz-fg", icon_key="pbz-fg"),
