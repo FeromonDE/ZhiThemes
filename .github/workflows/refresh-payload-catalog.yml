@@ -46,10 +46,8 @@ jobs:
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
               "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
-              "autoloader-elnino": ("FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr", ("eternity-elnino-autoloader_{tag}-pldmgr.elf", "webkit-autoloader-installer_{tag}.elf")),
               "ftpsrv-ng": ("drakmor/ftpsrv", "ftpsrv-ps5.elf"),
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
-              "edigax-autoloader": ("Edigax/ps5-14xx-host", "ps5-14xx-webkit-autoloader-{edigax_version}.elf"),
               "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
               "kstuff-ng-14xx": ("EchoStretch/kstuff-ng", "kstuff-14xx.elf"),
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
@@ -68,13 +66,6 @@ jobs:
               "eymenhuda-autoloader": dict(name="ElNino AutoLoader (eymenhuda)", filename="eymenhuda-elninoautoloader.elf",
                   description="Offline ElNino WebKit AutoLoader installer for PS5 14.xx with integrated Payload Manager. See upstream notes for supported firmware.",
                   category="System & Jailbreak", author="eymenhuda", source="https://github.com/eymenhuda/elnino-autoloader", min_fw="14.00", max_fw="14.42"),
-              "edigax-autoloader": dict(name="PS5 14.xx WebKit AutoLoader (Edigax)", filename="ps5-14xx-webkit-autoloader.elf",
-                  description="Offline-capable WebKit AutoLoader and Home Screen tile for PS5 14.xx, based on ElNino. Experimental; see upstream firmware notes.",
-                  category="System & Jailbreak", author="Edigax", source="https://github.com/Edigax/ps5-14xx-host", min_fw="14.00", max_fw="14.42"),
-              "autoloader-elnino": dict(name="Autoloader Elnino 14.xx", filename="webkit-autoloader-installer.elf",
-                  description="Elnino WebKit autoloader installer with Payload Manager integration. See upstream notes for firmware compatibility.",
-                  category="System & Jailbreak", author="FoundEternity",
-                  source="https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr"),
               "ftpsrv-ng": dict(name="ftpsrv NG (PS5)", filename="ftpsrv-ps5.elf",
                   description="PS5 FTP server by drakmor. See release notes for supported firmware.",
                   category="Utilities & Tools", author="drakmor", source="https://github.com/drakmor/ftpsrv"),
@@ -120,11 +111,6 @@ jobs:
           def asset_filenames(template, tag):
               if isinstance(template, tuple):
                   return tuple(name for part in template for name in asset_filenames(part, tag))
-              if "{edigax_version}" in template:
-                  match = re.fullmatch(r"ps5-14xx-host-(v\d+(?:\.\d+)+)", tag)
-                  if not match:
-                      return ()
-                  return (template.format(edigax_version=match[1]),)
               if "{p2k_version}" in template:
                   match = re.fullmatch(r"v?(\d+(?:\.\d+)+)-p2k(?:\.(\d+))?", tag)
                   if not match:
@@ -134,8 +120,7 @@ jobs:
               return (template.format(tag=tag),)
 
           def autoloader_version(identity, tag):
-              patterns = {"autoloader-elnino": r"v(\d+(?:\.\d+)+)",
-                          "edigax-autoloader": r"ps5-14xx-host-v(\d+(?:\.\d+)+)"}
+              patterns = {"eymenhuda-autoloader": r"elnino-v(\d+(?:\.\d+)+)"}
               pattern = patterns.get(identity)
               match = re.fullmatch(pattern, tag or "") if pattern else None
               return tuple(map(int, match[1].split("."))) if match else None
@@ -164,11 +149,6 @@ jobs:
                           continue
                       assets = [a for a in r.get("assets", []) if a.get("name") in filenames
                                 and a.get("state") == "uploaded" and a.get("size", 0) > 0]
-                      if identity == "autoloader-elnino" and not assets:
-                          # The published release tag and installer filename may differ.
-                          assets = [a for a in r.get("assets", [])
-                                    if re.fullmatch(r"webkit-autoloader-installer_[A-Za-z0-9._-]+\.elf", a.get("name", ""))
-                                    and a.get("state") == "uploaded" and a.get("size", 0) > 0]
                       if identity == "prism5" and not assets:
                           assets = [a for a in r.get("assets", [])
                                     if re.fullmatch(r"prism5-[0-9a-fA-F]{7,40}\.elf", a.get("name", ""))
