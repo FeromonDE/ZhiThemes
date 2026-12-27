@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/ef3614996febab4bf6100e01efb2c600db5a1639/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/107c1bfb9130016a754a903189cef7f9374ce307/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -234,6 +234,21 @@
       "checksum": "c4034d8e51dea2afd15907f2ffec9a3fd987a057611e7f96c7cd20b438e49b44",
       "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.1",
       "icon_key": "pbz-fg"
+    },
+    {
+      "id": "save-my-saves",
+      "name": "Save My Saves",
+      "filename": "Save-My-Saves.elf",
+      "description": "Bidirectional cloud save synchronization for PS5 and PS4 games with Google Drive, automatic backup, profile separation and confirmed restores. See upstream notes for firmware compatibility.",
+      "category": "Utilities & Tools",
+      "author": "clarexfather",
+      "source": "https://github.com/clarexfather/savemysaves-ps5",
+      "version": "v1.2.9",
+      "last_update": "2026-12-27",
+      "url": "https://github.com/clarexfather/savemysaves-ps5/releases/download/v1.2.9/Save-My-Saves.elf",
+      "checksum": "47cf8484f77727f8f9038738007c5a247e866acfed0509d1a8cb48c9ac930df2",
+      "details_url": "https://github.com/clarexfather/savemysaves-ps5/releases/tag/v1.2.9",
+      "icon_key": "save-my-saves"
     }
   ]
 }
