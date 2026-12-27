@@ -112,21 +112,6 @@
       "max_fw": "14.42"
     },
     {
-      "name": "Autoloader Elnino 14.xx",
-      "filename": "webkit-autoloader-installer.elf",
-      "description": "Elnino WebKit autoloader installer with Payload Manager integration. See upstream notes for firmware compatibility.",
-      "category": "System & Jailbreak",
-      "author": "FoundEternity",
-      "source": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr",
-      "id": "autoloader-elnino",
-      "version": "v1.2",
-      "last_update": "2026-12-25",
-      "url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/download/v1.2/eternity-elnino-autoloader_v1.2-pldmgr.elf",
-      "checksum": "35d0e42378d39fe0be1ac2921332bebfd525d80968493bfd17056d7943f6ee88",
-      "details_url": "https://github.com/FoundEternity/ps5-webkit-autoloader-elnino-14.xx-pldmngr/releases/tag/v1.2",
-      "icon_key": "autoloader-elnino"
-    },
-    {
       "name": "ftpsrv NG (PS5)",
       "filename": "ftpsrv-ps5.elf",
       "description": "PS5 FTP server by drakmor. See release notes for supported firmware.",
@@ -185,23 +170,6 @@
       "details_url": "https://github.com/BreadJS/elnino/commit/6047542d898e69f6f885607045421191e2ef3f04",
       "source": "https://github.com/BreadJS/elnino/blob/6047542d898e69f6f885607045421191e2ef3f04/payloads/pldmgr_v0.6.6.elf",
       "icon_key": "payload-manager-elnino"
-    },
-    {
-      "name": "PS5 14.xx WebKit AutoLoader (Edigax)",
-      "filename": "ps5-14xx-webkit-autoloader.elf",
-      "description": "Offline-capable WebKit AutoLoader and Home Screen tile for PS5 14.xx, based on ElNino. Experimental; see upstream firmware notes.",
-      "category": "System & Jailbreak",
-      "author": "Edigax",
-      "source": "https://github.com/Edigax/ps5-14xx-host",
-      "min_fw": "14.00",
-      "max_fw": "14.42",
-      "id": "edigax-autoloader",
-      "version": "ps5-14xx-host-v1.0.8",
-      "last_update": "2026-12-26",
-      "url": "https://github.com/Edigax/ps5-14xx-host/releases/download/ps5-14xx-host-v1.0.8/ps5-14xx-webkit-autoloader-v1.0.8.elf",
-      "checksum": "1f68e40fbb357f2f38ac158fc110ee1d5ed78d74636c6891e6c9ceb83e27609a",
-      "details_url": "https://github.com/Edigax/ps5-14xx-host/releases/tag/ps5-14xx-host-v1.0.8",
-      "icon_key": "edigax-autoloader"
     },
     {
       "name": "ElNino AutoLoader (eymenhuda)",
