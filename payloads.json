@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/483/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 483 displays whole minutes below one hour and rounds to the nearest whole hour thereafter; preserves earlier fixes and SDK through 14.42. Console validation pending.",
-      "version": "0.1.1-alpha.483",
-      "last_update": "2026-12-25",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/484/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 484 corrects profile-specific play time lookup, supports zero-padded profile tables and alternate stored total, and preserves 483 rounding and SDK through 14.42. Console validation pending.",
+      "version": "0.1.1-alpha.484",
+      "last_update": "2026-12-28",
       "category": "Customization",
-      "checksum": "c9264fecce8c5a4655b77594c2ca1bee5fcf978cea583de85b1ec1b0f68e3f09",
+      "checksum": "fded37a85b71cd17798550eff81bc9d2680c8637cfbd3840e6435a2178fe0ecc",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/506d3596c9ae1d52545b76881bb747c5b5937f90/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/506d3596c9ae1d52545b76881bb747c5b5937f90"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/31ba2dc629dc602a8e706b8d08a0b2890178288b/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/31ba2dc629dc602a8e706b8d08a0b2890178288b"
     },
     {
       "id": "ps5-playtime-control",
