@@ -6608,7 +6608,57 @@
     return user != null && T.lastUid != null && String(user) === String(T.lastUid) &&
       (!(T.trophyUser >= 0) || String(user) === String(T.trophyUser));
   }
+  /* The stock Game Hub playtime tag receives seconds as hoursPlayed, or
+     totalPlayedTime on the parent cover. Consume only matching game props,
+     not preview/mock data, and keep the existing Home data channel. */
+  function hubPlayTimeSeconds(props, id) {
+    if (!props || typeof props !== 'object' || props.previewStage ||
+        typeof props.npTitleId !== 'string' ||
+        !/^(PPSA|CUSA)\d{5}$/.test(id || '') ||
+        props.npTitleId.replace(/_\d{2}$/, '') !== id) return null;
+    var field = 'hoursPlayed';
+    if (!Object.prototype.hasOwnProperty.call(props, field)) {
+      if (!('titlePlatform' in props) && !('catalogData' in props)) return null;
+      field = 'totalPlayedTime';
+    }
+    var seconds = uiTimeSeconds(props[field], true);
+    return seconds < 0 ? null : { seconds: seconds, field: field };
+  }
+  function noteHubPlayTime(props) {
+    if (APP !== 'hub' || PLAIN || !THEME.playTimeOn || !T.hubContext ||
+        fromLibrary() || !(T.trophyUser >= 0)) return;
+    var id = hubTitleId(), v = hubPlayTimeSeconds(props, id);
+    if (!v) return;
+    var key = 'playtime-' + T.trophyUser + '-' + id;
+    var text = JSON.stringify({ id: id, seconds: v.seconds });
+    var sent = T.hubPlayTimeSent || (T.hubPlayTimeSent = Object.create(null));
+    if (sent[key] === text) return;
+    sent[key] = text;
+    console.log('THEME-DATA ' + key + ' ' + text);
+    log('play time hub: ' + id + ' via ' + v.field);
+  }
+  function receiveHubPlayTime(key, text) {
+    if (typeof key !== 'string' || key.indexOf('playtime-') !== 0) return false;
+    if (APP !== 'home' || PLAIN || !THEME.playTimeOn || !(T.trophyUser >= 0)) return true;
+    var v;
+    try { v = JSON.parse(String(text)); } catch (e) { return true; }
+    if (!v || !/^(PPSA|CUSA)\d{5}$/.test(v.id || '') ||
+        key !== 'playtime-' + T.trophyUser + '-' + v.id ||
+        typeof v.seconds !== 'number' || uiTimeSeconds(v.seconds, true) !== v.seconds ||
+        (T.lastUid != null && String(T.lastUid) !== String(T.trophyUser))) return true;
+    var user = String(T.trophyUser), map = T.playTimeHub;
+    if (!map || map.user !== user) map = T.playTimeHub = { user: user, values: Object.create(null) };
+    if (map.values[v.id] === v.seconds) return true;
+    map.values[v.id] = v.seconds;
+    log('play time home: stock hub value for ' + v.id);
+    setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
+    return true;
+  }
   function uiPlayTimeSeconds(id) {
+    var hub = T.playTimeHub;
+    if (hub && T.trophyUser >= 0 && hub.user === String(T.trophyUser) &&
+        (T.lastUid == null || String(T.lastUid) === hub.user) &&
+        Object.prototype.hasOwnProperty.call(hub.values, id)) return hub.values[id];
     var map = T.playTimeUi;
     if (!map || !uiPlayTimeUser(map.user) || !map.values[id]) return -1;
     return map.values[id].seconds;
@@ -6722,9 +6772,11 @@
     React.useEffect(function () {
       if (!id) return;
       function ask() {
-        if (playTimeTitle() === id && uiPlayTimeSeconds(id) < 0) {
-          try { console.log('THEME-PLAYTIME ' + id); } catch (e) {}
-        }
+        if (playTimeTitle() !== id) return;
+        try {
+          console.log('THEME-ASK');
+          if (uiPlayTimeSeconds(id) < 0) console.log('THEME-PLAYTIME ' + id);
+        } catch (e) {}
       }
       ask();
       var timer = setInterval(ask, 2000);
@@ -6733,7 +6785,7 @@
     if (!id) return null;
     var sample = T.playTimeSample;
     var seconds = uiPlayTimeSeconds(id);
-    if (seconds < 0 && sample && sample.id === id) seconds = sample.seconds;
+    if (seconds < 0 && sample && sample.id === id && sample.user === T.trophyUser) seconds = sample.seconds;
     var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
     var kids = [];
     if (THEME.playTimeBgOpacity > 0)
@@ -9344,8 +9396,9 @@
      and, when the Home asks ("THEME-ASK", on the Home's own thread), hands it
      over with __themeName(name). */
   var trophyListeners = [];
-  if (APP === 'home' && (THEME.fakeTrophies || THEME.folders || THEME.animToast || THEME.folderMenu !== false || THEME.tileReflection > 0)) {
+  if (APP === 'home' && (THEME.playTimeOn || THEME.fakeTrophies || THEME.folders || THEME.animToast || THEME.folderMenu !== false || THEME.tileReflection > 0)) {
     globalThis.__themeData = function (key, text) {
+      if (receiveHubPlayTime(key, text)) return;
       if (reflectionReceived(key, text)) return;
       if (toastData(key, text)) return;
       if (key === 'zt-libfold') { homeLibFoldData(text); return; }
@@ -12804,6 +12857,9 @@
       }
       if ((APP === 'hub' || APP === 'media') && props && typeof props === 'object') {
         if (props.value) seeHubContext(props);
+        if (APP === 'hub' && THEME.playTimeOn && ('hoursPlayed' in props || 'totalPlayedTime' in props)) {
+          try { noteHubPlayTime(props); } catch (e) { log('play time hub: ' + e); }
+        }
         if (APP === 'media' && typeof props.testID === 'string' && props.testID) {
           seeTestID(props.testID);
           if (/focusLayer$|^hub-preview$|^hubsdk-hub-container$|^hubsdk-content-view$/.test(props.testID))

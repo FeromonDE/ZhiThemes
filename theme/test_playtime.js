@@ -7,9 +7,9 @@ assert(start >= 0 && end > start);
 const T = {viewerId: 'PPSA12345', focusedId: 'CUSA00001', space: 'game'};
 const g = {}, listeners = [() => {}];
 const build = new Function('T','FOLDER','stripGame','APP','THEME','PLAIN','globalThis','playListeners','setTimeout','clearTimeout','log',
-  src.slice(start, end) + '\nreturn {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime};');
+  src.slice(start, end) + '\nreturn {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime};');
 let folderGame = null;
-const {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime} = build(T,'FOLDER',() => folderGame,'home',{playTimeOn:true},false,g,listeners,(fn,ms)=>{if(!ms) fn(); return 1;},()=>{},()=>{});
+const {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime} = build(T,'FOLDER',() => folderGame,'home',{playTimeOn:true},false,g,listeners,(fn,ms)=>{if(!ms) fn(); return 1;},()=>{},()=>{});
 assert.equal(playedTimeText(88500,'ru-RU'), 'Время игры: 25 ч');
 assert.equal(playedTimeText(88500,'de-DE'), 'Spielzeit: 25 Std.');
 assert.equal(playedTimeText(3600,'en'), 'Play time: 1 h');
@@ -74,6 +74,22 @@ assert.equal(closes,1);
 assert.equal(uiPlayTimeSeconds('CUSA00001'),7140);
 assert.equal(probeUiPlayTime(acc, function(){throw new Error('must not run');}, 8, 43, [{titleId:'PPSA99999'}], () => closes++),false);
 assert.equal(closes,1);
+// The stock tag calls its seconds field hoursPlayed, not a count of hours.
+assert.deepEqual(hubPlayTimeSeconds({npTitleId:'PPSA12345_00', hoursPlayed:7140, previewStage:false}, 'PPSA12345'), {seconds:7140,field:'hoursPlayed'});
+assert.deepEqual(hubPlayTimeSeconds({npTitleId:'PPSA12345', titlePlatform:'PS5', totalPlayedTime:3600}, 'PPSA12345'), {seconds:3600,field:'totalPlayedTime'});
+assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345', hoursPlayed:7140, previewStage:true}, 'PPSA12345'),null);
+assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345_00', hoursPlayed:7140}, 'CUSA00001'),null);
+assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345', totalPlayedTime:7140}, 'PPSA12345'),null);
+assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345', hoursPlayed:-1}, 'PPSA12345'),null);
+assert.equal(receiveHubPlayTime('trophies-43-CUSA00001','{}'),false);
+assert.equal(receiveHubPlayTime('playtime-42-CUSA00001',JSON.stringify({id:'CUSA00001',seconds:7200})),true);
+assert.equal(uiPlayTimeSeconds('CUSA00001'),7140);
+assert.equal(receiveHubPlayTime('playtime-43-CUSA00001',JSON.stringify({id:'CUSA00001',seconds:7200})),true);
+assert.equal(uiPlayTimeSeconds('CUSA00001'),7200);
+assert.equal(receiveHubPlayTime('playtime-43-CUSA00001',JSON.stringify({id:'PPSA12345',seconds:1800})),true);
+assert.equal(uiPlayTimeSeconds('CUSA00001'),7200);
+T.lastUid = 44; T.trophyUser = 44;
+assert.equal(uiPlayTimeSeconds('CUSA00001'),-1);
 const editor = fs.readFileSync(path.join(__dirname, 'editor.html'),'utf8');
 for (const k of ['On','X','Y','FontSize','Color','Bg','BgOpacity','Corners']) {
   assert(src.includes('playTime'+k+':'));
