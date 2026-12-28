@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/489/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 489 distinguishes unavailable and zero durations using existing per-profile launch and trophy history, preserves positive cached time, and retains hidden cover loading and stock formatting. Console validation pending.",
-      "version": "0.1.1-alpha.489",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/490/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 490 removes verbose playtime diagnostic logging while preserving build 489 behavior and stock formatting. Console validation pending.",
+      "version": "0.1.1-alpha.490",
       "last_update": "2026-12-28",
       "category": "Customization",
-      "checksum": "5df7a636fa202621cb35379d17cb00e0725681c30c4bf3f47fe26e4b54aa0199",
+      "checksum": "153c1e542ff2dc370904a3b1009402433a2848f416331ffbab60a8165fbb6e2e",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/3b3ec55a53768c28b35ba9bc94f4b8c011a4b88a/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/3b3ec55a53768c28b35ba9bc94f4b8c011a4b88a"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/e488f5d636f58d7b4cbfb101934497093fc79d1c/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/e488f5d636f58d7b4cbfb101934497093fc79d1c"
     },
     {
       "id": "ps5-playtime-control",
