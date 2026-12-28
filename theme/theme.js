@@ -6624,6 +6624,36 @@
     var seconds = uiTimeSeconds(props[field], true);
     return seconds < 0 ? null : { seconds: seconds, field: field };
   }
+  /* Keep the ordinary cover's delayed stats section mounted while its
+     native poster remains visually hidden. Only the matching embedded game
+     cover participates; never change media, Library or preview screens. */
+  function hiddenHubPlayTimeProps(props) {
+    if (APP !== 'hub' || PLAIN || !THEME.playTimeOn || !THEME.hideButtons ||
+        !T.hubContext || fromLibrary() || !(T.trophyUser >= 0) ||
+        !/^(PPSA|CUSA)\d{5}$/.test(hubTitleId() || '') ||
+        !props || typeof props !== 'object' || props.previewStage) return props;
+    if ('shouldLoadNonHeroItems' in props && 'catalogData' in props &&
+        typeof props.onCTALoad === 'function' && typeof props.onCoverMetadataLoad === 'function') {
+      if (props.shouldLoadNonHeroItems === true) return props;
+      if (T.playTimeCoverAsked !== hubTitleId()) {
+        T.playTimeCoverAsked = hubTitleId();
+        log('play time hub: load cover stats while buttons hidden for ' + hubTitleId());
+      }
+      return Object.assign({}, props, { shouldLoadNonHeroItems: true });
+    }
+    var poster = props.rightPosterComponent;
+    if (poster && poster.type && poster.props && poster.key !== 'zt-hidden-playtime-poster' &&
+        'mainButtonComponent' in props && 'mainText' in props && T.React && T.rn && T.rn.View) {
+      var hidden = T.React.createElement(T.rn.View, { key: 'zt-hidden-playtime-poster',
+        style: { display: 'none' }, pointerEvents: 'none', focusable: false }, poster);
+      return Object.assign({}, props, { rightPosterComponent: hidden });
+    }
+    return props;
+  }
+  /* A missing statistic remains a dash, not a fictional zero. */
+  function showPlayTimeCard(seconds) {
+    return !(typeof seconds === 'number' && isFinite(seconds) && seconds >= 0 && seconds < 60);
+  }
   function noteHubPlayTime(props) {
     if (APP !== 'hub' || PLAIN || !THEME.playTimeOn || !T.hubContext ||
         fromLibrary() || !(T.trophyUser >= 0)) return;
@@ -6786,6 +6816,7 @@
     var sample = T.playTimeSample;
     var seconds = uiPlayTimeSeconds(id);
     if (seconds < 0 && sample && sample.id === id && sample.user === T.trophyUser) seconds = sample.seconds;
+    if (!showPlayTimeCard(seconds)) return null;
     var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
     var kids = [];
     if (THEME.playTimeBgOpacity > 0)
@@ -12857,6 +12888,9 @@
       }
       if ((APP === 'hub' || APP === 'media') && props && typeof props === 'object') {
         if (props.value) seeHubContext(props);
+        if (APP === 'hub' && THEME.playTimeOn && THEME.hideButtons) {
+          try { props = arguments[1] = hiddenHubPlayTimeProps(props); } catch (e) { log('play time cover: ' + e); }
+        }
         if (APP === 'hub' && THEME.playTimeOn && ('hoursPlayed' in props || 'totalPlayedTime' in props)) {
           try { noteHubPlayTime(props); } catch (e) { log('play time hub: ' + e); }
         }

@@ -6,10 +6,10 @@ const end = src.indexOf('  function HomePlayTime()', start);
 assert(start >= 0 && end > start);
 const T = {viewerId: 'PPSA12345', focusedId: 'CUSA00001', space: 'game'};
 const g = {}, listeners = [() => {}];
-const build = new Function('T','FOLDER','stripGame','APP','THEME','PLAIN','globalThis','playListeners','setTimeout','clearTimeout','log',
-  src.slice(start, end) + '\nreturn {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime};');
+const build = new Function('T','FOLDER','stripGame','APP','THEME','PLAIN','globalThis','playListeners','setTimeout','clearTimeout','log','fromLibrary','hubTitleId',
+  src.slice(start, end) + '\nreturn {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime, hiddenHubPlayTimeProps, showPlayTimeCard};');
 let folderGame = null;
-const {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime} = build(T,'FOLDER',() => folderGame,'home',{playTimeOn:true},false,g,listeners,(fn,ms)=>{if(!ms) fn(); return 1;},()=>{},()=>{});
+const {playTimeTitle, playedTimeText, uiTimeSeconds, uiPlayTimeValue, noteUiPlayTime, uiPlayTimeSeconds, probeUiPlayTime, hubPlayTimeSeconds, receiveHubPlayTime, showPlayTimeCard} = build(T,'FOLDER',() => folderGame,'home',{playTimeOn:true},false,g,listeners,(fn,ms)=>{if(!ms) fn(); return 1;},()=>{},()=>{});
 assert.equal(playedTimeText(88500,'ru-RU'), 'Время игры: 24 ч');
 assert.equal(playedTimeText(88500,'de-DE'), 'Spielzeit: 24 Std.');
 assert.equal(playedTimeText(3600,'en'), 'Play time: 1 h');
@@ -90,6 +90,36 @@ assert.equal(receiveHubPlayTime('playtime-43-CUSA00001',JSON.stringify({id:'PPSA
 assert.equal(uiPlayTimeSeconds('CUSA00001'),7200);
 T.lastUid = 44; T.trophyUser = 44;
 assert.equal(uiPlayTimeSeconds('CUSA00001'),-1);
+// Unknown values remain a dash, but real zero and sub-minute values hide the whole card.
+assert.equal(showPlayTimeCard(-1),true);
+assert.equal(showPlayTimeCard(0),false);
+assert.equal(showPlayTimeCard(59),false);
+assert.equal(showPlayTimeCard(60),true);
+assert.equal(showPlayTimeCard(3600),true);
+assert(src.includes('if (!showPlayTimeCard(seconds)) return null;'));
+let coverContext = 'PPSA12345', library = false;
+const hT = {hubContext:{}, trophyUser:42, rn:{View:'View'}, React:{createElement:(type, props, child)=>({type,key:props.key,props:{...props,children:child}})}};
+const hTheme = {playTimeOn:true,hideButtons:true};
+const hubFns = build(hT,'FOLDER',()=>null,'hub',hTheme,false,{},[],()=>{},()=>{},()=>{},()=>library,()=>coverContext);
+const cover = Object.freeze({catalogData:{},shouldLoadNonHeroItems:false,onCTALoad(){},onCoverMetadataLoad(){},previewStage:false});
+assert.equal(hubFns.hiddenHubPlayTimeProps(cover).shouldLoadNonHeroItems,true);
+assert.equal(cover.shouldLoadNonHeroItems,false);
+assert.equal(hubFns.hiddenHubPlayTimeProps({shouldLoadNonHeroItems:false}).shouldLoadNonHeroItems,false);
+assert.equal(hubFns.hiddenHubPlayTimeProps({...cover,previewStage:true}).shouldLoadNonHeroItems,false);
+const poster = {type:'CoverStats',props:{}};
+const mainButton = {type:'PlayButton',props:{}};
+const p = {rightPosterComponent:poster,mainText:'Game',mainButtonComponent:mainButton};
+const hidden = hubFns.hiddenHubPlayTimeProps(p);
+assert.equal(hidden.mainButtonComponent,mainButton);
+assert.equal(hidden.rightPosterComponent.props.children,poster);
+assert.equal(hidden.rightPosterComponent.props.style.display,'none');
+assert.equal(hidden.rightPosterComponent.props.focusable,false);
+assert.equal(hidden.rightPosterComponent.props.pointerEvents,'none');
+assert.equal(hubFns.hiddenHubPlayTimeProps(hidden),hidden);
+library=true; assert.equal(hubFns.hiddenHubPlayTimeProps(cover),cover); library=false;
+hTheme.hideButtons=false; assert.equal(hubFns.hiddenHubPlayTimeProps(cover),cover); hTheme.hideButtons=true;
+hTheme.playTimeOn=false; assert.equal(hubFns.hiddenHubPlayTimeProps(cover),cover); hTheme.playTimeOn=true;
+coverContext='NPXS40071'; assert.equal(hubFns.hiddenHubPlayTimeProps(cover),cover);
 const editor = fs.readFileSync(path.join(__dirname, 'editor.html'),'utf8');
 for (const k of ['On','X','Y','FontSize','Color','Bg','BgOpacity','Corners']) {
   assert(src.includes('playTime'+k+':'));
