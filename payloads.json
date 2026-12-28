@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/485/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 485 reads play time from available Home game records as an alternative to SQLite; preserves 483 rounding and SDK through 14.42. Console validation pending.",
-      "version": "0.1.1-alpha.485",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/486/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 486 accepts matching stock Game Hub play time props in seconds, preserving rounding and SDK through 14.42. Console validation pending.",
+      "version": "0.1.1-alpha.486",
       "last_update": "2026-12-28",
       "category": "Customization",
-      "checksum": "ef6c81c9e8421e8cc7755e66c923a0bfd0f6b1cba30796b39d079e3dea1f9c83",
+      "checksum": "17f8be1a0f9edbe0d512dabcd3e516aedd57fc69498bd6ffd1968bf2d2e58670",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/5fb13533cba894a1fec937c0d3adbaa73a62d6b9/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/5fb13533cba894a1fec937c0d3adbaa73a62d6b9"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/981269de55404e525555adbd5d2f2bc190b62fe6/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/981269de55404e525555adbd5d2f2bc190b62fe6"
     },
     {
       "id": "ps5-playtime-control",
