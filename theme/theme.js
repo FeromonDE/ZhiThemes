@@ -6570,7 +6570,7 @@
     if (typeof seconds !== 'number' || !isFinite(seconds) || seconds < 0)
       return words[0] + ': —';
     if (seconds < 3600) return words[0] + ': ' + Math.floor(seconds / 60) + ' ' + words[2];
-    return words[0] + ': ' + Math.round(seconds / 3600) + ' ' + words[1];
+    return words[0] + ': ' + Math.floor(seconds / 3600) + ' ' + words[1];
   }
   /* Use the Home's existing per-profile game records when the native reader
      cannot open app.db. Only consume fields with known units, or ISO durations. */
