@@ -5142,13 +5142,22 @@
           if (!res || !Array.isArray(res.items)) failed = true;
           got[sp] = res && Array.isArray(res.items) ? res.items : [];
           notePlayed(got[sp]);
-          /* the Home deletes each adapter it made; so do we */
-          try {
-            if (typeof acc.deleteAdapter === 'function') {
-              var d = acc.deleteAdapter(ctx);
-              if (d && typeof d.then === 'function') d.then(null, function () {});
-            }
-          } catch (e) {}
+          /* the Home deletes each adapter it made; so do we. The optional
+             play-time read owns the Games adapter until it finishes. */
+          var close = function () {
+            try {
+              if (typeof acc.deleteAdapter === 'function') {
+                var d = acc.deleteAdapter(ctx);
+                if (d && typeof d.then === 'function') d.then(null, function () {});
+              }
+            } catch (e) {}
+          };
+          var held = false;
+          if (sp === 'game') {
+            try { held = probeUiPlayTime(acc, getItems, ctx, userId, got[sp], close); }
+            catch (e) { log('play time UI: optional query unavailable'); }
+          }
+          if (!held) close();
           if (--left === 0) finish();
         };
         var query = function () {
@@ -6563,6 +6572,130 @@
     if (seconds < 3600) return words[0] + ': ' + Math.floor(seconds / 60) + ' ' + words[2];
     return words[0] + ': ' + Math.round(seconds / 3600) + ' ' + words[1];
   }
+  /* Use the Home's existing per-profile game records when the native reader
+     cannot open app.db. Only consume fields with known units, or ISO durations. */
+  function uiTimeSeconds(v, numeric) {
+    var n = -1;
+    if (numeric && (typeof v === 'number' || (typeof v === 'string' && /^\d+(\.\d+)?$/.test(v)))) {
+      n = Number(v);
+    } else if (typeof v === 'string') {
+      var m = /^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?(?:(\d+(?:\.\d+)?)S)?)?$/.exec(v);
+      if (m && (m[1] || m[2] || m[3] || m[4]))
+        n = Number(m[1] || 0) * 86400 + Number(m[2] || 0) * 3600 + Number(m[3] || 0) * 60 + Number(m[4] || 0);
+    }
+    return isFinite(n) && n >= 0 && n <= 400000000 ? Math.floor(n) : -1;
+  }
+  function uiPlayTimeValue(r) {
+    if (!r || typeof r !== 'object') return null;
+    var sources = [r, r.conceptInfo || {}];
+    var names = [
+      ['playedTimeOnConsole', 3, true], ['playTimeSeconds', 3, true],
+      ['playedTimeSeconds', 3, true], ['totalPlayedTimeSeconds', 3, true],
+      ['totalPlayTimeSeconds', 3, true], ['playDurationSeconds', 3, true],
+      ['gltTotalPlayedTime', 2, true],
+      ['playDuration', 1, false], ['totalPlayDuration', 1, false],
+      ['totalPlayedTime', 1, false], ['playTime', 1, false]
+    ];
+    for (var i = 0; i < names.length; i++) {
+      for (var j = 0; j < sources.length; j++) {
+        var n = uiTimeSeconds(sources[j][names[i][0]], names[i][2]);
+        if (n >= 0) return { seconds: n, priority: names[i][1] };
+      }
+    }
+    return null;
+  }
+  function uiPlayTimeUser(user) {
+    return user != null && T.lastUid != null && String(user) === String(T.lastUid) &&
+      (!(T.trophyUser >= 0) || String(user) === String(T.trophyUser));
+  }
+  function uiPlayTimeSeconds(id) {
+    var map = T.playTimeUi;
+    if (!map || !uiPlayTimeUser(map.user) || !map.values[id]) return -1;
+    return map.values[id].seconds;
+  }
+  function noteUiPlayTime(items, user, source) {
+    if (!THEME.playTimeOn || PLAIN || APP !== 'home' || !uiPlayTimeUser(user) || !Array.isArray(items)) return 0;
+    var key = String(user), map = T.playTimeUi, changed = false, count = 0;
+    if (!map || map.user !== key) {
+      map = T.playTimeUi = { user: key, values: Object.create(null) };
+      changed = true;
+    }
+    var sample = null;
+    items.forEach(function (r) {
+      if (!r || !/^(PPSA|CUSA)\d{5}$/.test(r.titleId || '')) return;
+      if (!sample) sample = r;
+      var v = uiPlayTimeValue(r);
+      if (!v) return;
+      count++;
+      var old = map.values[r.titleId];
+      if (!old || v.priority >= old.priority) {
+        if (!old || old.seconds !== v.seconds || old.priority !== v.priority) changed = true;
+        map.values[r.titleId] = v;
+      }
+    });
+    if (source === 'home records' && sample && !T.playTimeUiKeysLogged) {
+      T.playTimeUiKeysLogged = true;
+      function fields(o) {
+        return Object.keys(o || {}).filter(function (k) {
+          return /play.*(time|duration)|total.*(time|duration)/i.test(k) && !/date|timestamp/i.test(k);
+        }).map(function (k) { return k + ':' + typeof o[k]; }).slice(0, 20).join(',') || 'none';
+      }
+      log('play time UI: record fields ' + fields(sample) + '; concept fields ' + fields(sample.conceptInfo));
+    }
+    var label = source + ': ' + count;
+    if (!T.playTimeUiReport || T.playTimeUiReport[source] !== label) {
+      (T.playTimeUiReport = T.playTimeUiReport || {})[source] = label;
+      log('play time UI: ' + label + ' usable games');
+    }
+    if (changed) setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
+    return count;
+  }
+  /* Separate optional read on the already-configured Games adapter. Never
+     alter the Home's normal columns or wait for this read before drawing tiles.
+     Unknown columns may be rejected; try each independently and release once. */
+  function probeUiPlayTime(acc, getItems, ctx, user, items, close) {
+    if (!THEME.playTimeOn || PLAIN || APP !== 'home' || !uiPlayTimeUser(user) || !items.length) return false;
+    var known = noteUiPlayTime(items, user, 'home records');
+    var games = items.filter(function (r) { return r && /^(PPSA|CUSA)\d{5}$/.test(r.titleId || ''); }).length;
+    if (!games || known >= games) return false;
+    var key = String(user), previous = T.playTimeUiProbe;
+    if (previous && previous.user === key &&
+        (previous.running || !previous.usable || Date.now() - previous.at < 30000)) return false;
+    var state = T.playTimeUiProbe = { user: key, at: Date.now(), running: true, usable: false };
+    var cols = ['playedTimeOnConsole', 'gltTotalPlayedTime'], i = 0, closed = false, timer;
+    function finish() {
+      if (closed) return;
+      closed = true; state.running = false;
+      clearTimeout(timer);
+      close();
+    }
+    function next() {
+      if (closed) return;
+      if (!uiPlayTimeUser(user) || i >= cols.length) { finish(); return; }
+      var field = cols[i++];
+      function result(res) {
+        if (closed) return;
+        var rows = res && Array.isArray(res.items) ? res.items : [];
+        if (rows.some(function (r) { return r && Object.prototype.hasOwnProperty.call(r, field); })) state.usable = true;
+        var count = noteUiPlayTime(rows, user, field);
+        log('play time UI: ' + field + ' returned ' + count + ' usable games');
+        next();
+      }
+      function failed() {
+        if (closed) return;
+        log('play time UI: ' + field + ' unavailable');
+        next();
+      }
+      try {
+        var answer = getItems.call(acc, ctx, ['titleId', field]);
+        if (answer && typeof answer.then === 'function') answer.then(result, failed);
+        else result(answer);
+      } catch (e) { failed(); }
+    }
+    timer = setTimeout(function () { log('play time UI: optional query timed out'); finish(); }, 6000);
+    setTimeout(next, 0);
+    return true;
+  }
   if (APP === 'home' && THEME.playTimeOn && !PLAIN) {
     globalThis.__ztPlaytime = function (id, seconds, user) {
       if (!id || id !== playTimeTitle() || typeof seconds !== 'number' || !isFinite(seconds) ||
@@ -6589,7 +6722,7 @@
     React.useEffect(function () {
       if (!id) return;
       function ask() {
-        if (playTimeTitle() === id) {
+        if (playTimeTitle() === id && uiPlayTimeSeconds(id) < 0) {
           try { console.log('THEME-PLAYTIME ' + id); } catch (e) {}
         }
       }
@@ -6599,7 +6732,8 @@
     }, [id]);
     if (!id) return null;
     var sample = T.playTimeSample;
-    var seconds = sample && sample.id === id ? sample.seconds : -1;
+    var seconds = uiPlayTimeSeconds(id);
+    if (seconds < 0 && sample && sample.id === id) seconds = sample.seconds;
     var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
     var kids = [];
     if (THEME.playTimeBgOpacity > 0)
