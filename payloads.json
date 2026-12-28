@@ -6,16 +6,16 @@
       "id": "zhithemes",
       "name": "ZhiThemes",
       "filename": "ZhiThemes.elf",
-      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/487/ZhiThemes.elf",
-      "description": "Custom themes for PS5 Home. Build 487 uses the stock Game Hub whole-minute and whole-hour display format and retains build 486 play time source and firmware support. Console validation pending.",
-      "version": "0.1.1-alpha.487",
+      "url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/488/ZhiThemes.elf",
+      "description": "Custom themes for PS5 Home. Build 488 keeps ordinary cover statistics loading when game buttons are hidden, hides confirmed playtime under one minute, and retains stock whole-hour/minute formatting. Console validation pending.",
+      "version": "0.1.1-alpha.488",
       "last_update": "2026-12-28",
       "category": "Customization",
-      "checksum": "6be8c499db43e9ca9bfa811da3f548a757daaac7fd571ad194529bebebb48597",
+      "checksum": "f62780d9c0a875ba5cfcf3d707849b05fc61a69aa9a2d40a0527907e8573959e",
       "author": "Zhi",
       "icon_key": "zhithemes",
-      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/c5c7efd003a7242fb97c2b6a7585e1328eee047c/README.md",
-      "source": "https://github.com/FeromonDE/ZhiThemes/tree/c5c7efd003a7242fb97c2b6a7585e1328eee047c"
+      "details_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/b2929c41897ea638c08ecd3214604ad3747ffe4e/README.md",
+      "source": "https://github.com/FeromonDE/ZhiThemes/tree/b2929c41897ea638c08ecd3214604ad3747ffe4e"
     },
     {
       "id": "ps5-playtime-control",
