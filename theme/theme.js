@@ -6640,10 +6640,6 @@
     if ('shouldLoadNonHeroItems' in props && 'catalogData' in props &&
         typeof props.onCTALoad === 'function' && typeof props.onCoverMetadataLoad === 'function') {
       if (props.shouldLoadNonHeroItems === true) return props;
-      if (T.playTimeCoverAsked !== hubTitleId()) {
-        T.playTimeCoverAsked = hubTitleId();
-        log('play time hub: load cover stats while buttons hidden for ' + hubTitleId());
-      }
       return Object.assign({}, props, { shouldLoadNonHeroItems: true });
     }
     var poster = props.rightPosterComponent;
@@ -6713,7 +6709,6 @@
     if (sent[key] === text) return;
     sent[key] = text;
     console.log('THEME-DATA ' + key + ' ' + text);
-    log('play time hub: ' + id + ' via ' + v.field + ', seconds=' + v.seconds);
   }
   function receiveHubPlayTime(key, text) {
     if (typeof key !== 'string' || key.indexOf('playtime-') !== 0) return false;
@@ -6727,12 +6722,8 @@
     var user = String(T.trophyUser), map = T.playTimeHub;
     if (!map || map.user !== user) map = T.playTimeHub = { user: user, values: Object.create(null) };
     if (map.values[v.id] === v.seconds) return true;
-    if (map.values[v.id] >= 60 && v.seconds < 60) {
-      log('play time home: retained nonzero history for ' + v.id + ', incoming seconds=' + v.seconds);
-      return true;
-    }
+    if (map.values[v.id] >= 60 && v.seconds < 60) return true;
     map.values[v.id] = v.seconds;
-    log('play time home: stock hub value for ' + v.id + ', seconds=' + v.seconds);
     setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
     return true;
   }
@@ -6752,10 +6743,8 @@
       map = T.playTimeUi = { user: key, values: Object.create(null) };
       changed = true;
     }
-    var sample = null;
     items.forEach(function (r) {
       if (!r || !/^(PPSA|CUSA)\d{5}$/.test(r.titleId || '')) return;
-      if (!sample) sample = r;
       if (notePlayTimeRecord(r, user)) changed = true;
       var v = uiPlayTimeValue(r);
       if (!v) return;
@@ -6766,20 +6755,6 @@
         map.values[r.titleId] = v;
       }
     });
-    if (source === 'home records' && sample && !T.playTimeUiKeysLogged) {
-      T.playTimeUiKeysLogged = true;
-      function fields(o) {
-        return Object.keys(o || {}).filter(function (k) {
-          return /play.*(time|duration)|total.*(time|duration)/i.test(k) && !/date|timestamp/i.test(k);
-        }).map(function (k) { return k + ':' + typeof o[k]; }).slice(0, 20).join(',') || 'none';
-      }
-      log('play time UI: record fields ' + fields(sample) + '; concept fields ' + fields(sample.conceptInfo));
-    }
-    var label = source + ': ' + count;
-    if (!T.playTimeUiReport || T.playTimeUiReport[source] !== label) {
-      (T.playTimeUiReport = T.playTimeUiReport || {})[source] = label;
-      log('play time UI: ' + label + ' usable games');
-    }
     if (changed) setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
     return count;
   }
@@ -6810,13 +6785,11 @@
         if (closed) return;
         var rows = res && Array.isArray(res.items) ? res.items : [];
         if (rows.some(function (r) { return r && Object.prototype.hasOwnProperty.call(r, field); })) state.usable = true;
-        var count = noteUiPlayTime(rows, user, field);
-        log('play time UI: ' + field + ' returned ' + count + ' usable games');
+        noteUiPlayTime(rows, user, field);
         next();
       }
       function failed() {
         if (closed) return;
-        log('play time UI: ' + field + ' unavailable');
         next();
       }
       try {
@@ -6825,7 +6798,7 @@
         else result(answer);
       } catch (e) { failed(); }
     }
-    timer = setTimeout(function () { log('play time UI: optional query timed out'); finish(); }, 6000);
+    timer = setTimeout(finish, 6000);
     setTimeout(next, 0);
     return true;
   }
