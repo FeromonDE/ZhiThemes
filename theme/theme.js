@@ -6650,9 +6650,52 @@
     }
     return props;
   }
-  /* A missing statistic remains a dash, not a fictional zero. */
-  function showPlayTimeCard(seconds) {
-    return !(typeof seconds === 'number' && isFinite(seconds) && seconds >= 0 && seconds < 60);
+  /* The duration and launch history are different facts. A zero from the
+     cover cannot prove a game was never played when its last-played date or
+     earned trophies say otherwise. Keep this evidence scoped to the profile. */
+  function playTimeEvidenceMap(user, create) {
+    if (!(T.trophyUser >= 0) || String(user) !== String(T.trophyUser) ||
+        (T.lastUid != null && String(T.lastUid) !== String(user))) return null;
+    var key = String(user), map = T.playTimeEvidence;
+    if (!map || map.user !== key) {
+      if (!create) return null;
+      map = T.playTimeEvidence = { user: key, values: Object.create(null) };
+    }
+    return map.values;
+  }
+  function notePlayTimeRecord(r, user) {
+    if (!r || !/^(PPSA|CUSA)\d{5}$/.test(r.titleId || '')) return false;
+    var map = playTimeEvidenceMap(user, true);
+    if (!map) return false;
+    var prev = map[r.titleId];
+    if (prev === 'played') return false;
+    if (playedAt(r) > 0) { map[r.titleId] = 'played'; return true; }
+    /* Do not interpret a column that was not returned as a never-played date. */
+    var dates = [];
+    if (r.lastPlayedDate !== undefined) dates.push(r.lastPlayedDate);
+    if (r.conceptInfo && r.conceptInfo.lastPlayedDate !== undefined) dates.push(r.conceptInfo.lastPlayedDate);
+    var never = dates.length > 0 && dates.every(function (v) { return v === null || v === '' || v === 0 || v === '0'; });
+    if (never && prev !== 'never') { map[r.titleId] = 'never'; return true; }
+    return false;
+  }
+  function notePlayTimeTrophies(v, key) {
+    if (!THEME.playTimeOn || PLAIN || APP !== 'home' || !v ||
+        !/^(PPSA|CUSA)\d{5}$/.test(v.id || '') || key !== 'trophies-' + T.trophyUser + '-' + v.id ||
+        v.none || !Array.isArray(v.e) || !v.e.some(function (n) { return typeof n === 'number' && n > 0; })) return;
+    var map = playTimeEvidenceMap(T.trophyUser, true);
+    if (!map || map[v.id] === 'played') return;
+    map[v.id] = 'played';
+    setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
+  }
+  /* null hides the card; -1 displays an unknown duration without inventing
+     a number. Only positive evidence may override a zero or absent duration. */
+  function playTimeCardValue(id, seconds) {
+    var have = typeof seconds === 'number' && isFinite(seconds) && seconds >= 0;
+    if (have && seconds >= 60) return seconds;
+    var map = playTimeEvidenceMap(T.trophyUser, false), status = map && map[id];
+    if (status === 'played') return -1;
+    if (have || status === 'never') return null;
+    return -1;
   }
   function noteHubPlayTime(props) {
     if (APP !== 'hub' || PLAIN || !THEME.playTimeOn || !T.hubContext ||
@@ -6665,7 +6708,7 @@
     if (sent[key] === text) return;
     sent[key] = text;
     console.log('THEME-DATA ' + key + ' ' + text);
-    log('play time hub: ' + id + ' via ' + v.field);
+    log('play time hub: ' + id + ' via ' + v.field + ', seconds=' + v.seconds);
   }
   function receiveHubPlayTime(key, text) {
     if (typeof key !== 'string' || key.indexOf('playtime-') !== 0) return false;
@@ -6679,19 +6722,23 @@
     var user = String(T.trophyUser), map = T.playTimeHub;
     if (!map || map.user !== user) map = T.playTimeHub = { user: user, values: Object.create(null) };
     if (map.values[v.id] === v.seconds) return true;
+    if (map.values[v.id] >= 60 && v.seconds < 60) {
+      log('play time home: retained nonzero history for ' + v.id + ', incoming seconds=' + v.seconds);
+      return true;
+    }
     map.values[v.id] = v.seconds;
-    log('play time home: stock hub value for ' + v.id);
+    log('play time home: stock hub value for ' + v.id + ', seconds=' + v.seconds);
     setTimeout(function () { playListeners.forEach(function (f) { try { f(); } catch (e) {} }); }, 0);
     return true;
   }
   function uiPlayTimeSeconds(id) {
-    var hub = T.playTimeHub;
+    var hub = T.playTimeHub, hs = -1, us = -1;
     if (hub && T.trophyUser >= 0 && hub.user === String(T.trophyUser) &&
         (T.lastUid == null || String(T.lastUid) === hub.user) &&
-        Object.prototype.hasOwnProperty.call(hub.values, id)) return hub.values[id];
+        Object.prototype.hasOwnProperty.call(hub.values, id)) hs = hub.values[id];
     var map = T.playTimeUi;
-    if (!map || !uiPlayTimeUser(map.user) || !map.values[id]) return -1;
-    return map.values[id].seconds;
+    if (map && uiPlayTimeUser(map.user) && map.values[id]) us = map.values[id].seconds;
+    return hs >= 60 ? hs : us >= 60 ? us : hs >= 0 ? hs : us;
   }
   function noteUiPlayTime(items, user, source) {
     if (!THEME.playTimeOn || PLAIN || APP !== 'home' || !uiPlayTimeUser(user) || !Array.isArray(items)) return 0;
@@ -6704,6 +6751,7 @@
     items.forEach(function (r) {
       if (!r || !/^(PPSA|CUSA)\d{5}$/.test(r.titleId || '')) return;
       if (!sample) sample = r;
+      if (notePlayTimeRecord(r, user)) changed = true;
       var v = uiPlayTimeValue(r);
       if (!v) return;
       count++;
@@ -6815,8 +6863,10 @@
     if (!id) return null;
     var sample = T.playTimeSample;
     var seconds = uiPlayTimeSeconds(id);
-    if (seconds < 0 && sample && sample.id === id && sample.user === T.trophyUser) seconds = sample.seconds;
-    if (!showPlayTimeCard(seconds)) return null;
+    if (seconds < 60 && sample && sample.id === id && sample.user === T.trophyUser &&
+        (seconds < 0 || sample.seconds >= 60)) seconds = sample.seconds;
+    seconds = playTimeCardValue(id, seconds);
+    if (seconds === null) return null;
     var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
     var kids = [];
     if (THEME.playTimeBgOpacity > 0)
@@ -9489,6 +9539,7 @@
       try { v = JSON.parse(String(text)); } catch (e) { log('trophies: bad data ' + e); return; }
       if (T.trophyUser != null && (T.trophyUser < 0 || !v || !v.id ||
           key !== 'trophies-' + T.trophyUser + '-' + v.id)) return;
+      notePlayTimeTrophies(v, key);
       if (v && v.id && trophyValue(v)) (T.trophyCache = T.trophyCache || {})[v.id] = v;
       else if (v && v.none && v.id && cachedTrophies(v.id)) v = cachedTrophies(v.id);
       /* only the focused game's are shown (a prefetched one waits in the cache) */
