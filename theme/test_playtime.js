@@ -77,6 +77,9 @@ assert.equal(closes,1);
 // The stock tag calls its seconds field hoursPlayed, not a count of hours.
 assert.deepEqual(hubPlayTimeSeconds({npTitleId:'PPSA12345_00', hoursPlayed:7140, previewStage:false}, 'PPSA12345'), {seconds:7140,field:'hoursPlayed'});
 assert.deepEqual(hubPlayTimeSeconds({npTitleId:'PPSA12345', titlePlatform:'PS5', totalPlayedTime:3600}, 'PPSA12345'), {seconds:3600,field:'totalPlayedTime'});
+assert.deepEqual(hubPlayTimeSeconds({catalogData:{npTitleId:'PPSA02343_00',titlePlatform:'PS5'},totalPlayedTime:43200},'PPSA02343'),{seconds:43200,field:'totalPlayedTime'});
+assert.equal(hubPlayTimeSeconds({catalogData:{npTitleId:'PPSA02343_00',titlePlatform:'PS5'},totalPlayedTime:43200},'PPSA12345'),null);
+assert.equal(hubPlayTimeSeconds({catalogData:{npTitleId:'PPSA02343_00'},totalPlayedTime:43200},'PPSA02343'),null);
 assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345', hoursPlayed:7140, previewStage:true}, 'PPSA12345'),null);
 assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345_00', hoursPlayed:7140}, 'CUSA00001'),null);
 assert.equal(hubPlayTimeSeconds({npTitleId:'PPSA12345', totalPlayedTime:7140}, 'PPSA12345'),null);

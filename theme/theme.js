@@ -6613,12 +6613,17 @@
      not preview/mock data, and keep the existing Home data channel. */
   function hubPlayTimeSeconds(props, id) {
     if (!props || typeof props !== 'object' || props.previewStage ||
-        typeof props.npTitleId !== 'string' ||
-        !/^(PPSA|CUSA)\d{5}$/.test(id || '') ||
-        props.npTitleId.replace(/_\d{2}$/, '') !== id) return null;
+        !/^(PPSA|CUSA)\d{5}$/.test(id || '')) return null;
+    var catalog = props.catalogData, direct = props.npTitleId;
+    var parent = catalog && typeof catalog === 'object' && 'titlePlatform' in catalog &&
+      typeof catalog.npTitleId === 'string' && Object.prototype.hasOwnProperty.call(props, 'totalPlayedTime');
+    /* The cover passes totalPlayedTime directly, but its NP title ID is in
+       catalogData. The actual playtime tag instead has the direct NP title ID. */
+    var np = typeof direct === 'string' ? direct : parent ? catalog.npTitleId : '';
+    if (np.replace(/_\d{2}$/, '') !== id || (parent && catalog.npTitleId.replace(/_\d{2}$/, '') !== id)) return null;
     var field = 'hoursPlayed';
     if (!Object.prototype.hasOwnProperty.call(props, field)) {
-      if (!('titlePlatform' in props) && !('catalogData' in props)) return null;
+      if (!parent && !('titlePlatform' in props) && !('catalogData' in props)) return null;
       field = 'totalPlayedTime';
     }
     var seconds = uiTimeSeconds(props[field], true);
@@ -9539,7 +9544,7 @@
       try { v = JSON.parse(String(text)); } catch (e) { log('trophies: bad data ' + e); return; }
       if (T.trophyUser != null && (T.trophyUser < 0 || !v || !v.id ||
           key !== 'trophies-' + T.trophyUser + '-' + v.id)) return;
-      notePlayTimeTrophies(v, key);
+      if (THEME.playTimeOn) notePlayTimeTrophies(v, key);
       if (v && v.id && trophyValue(v)) (T.trophyCache = T.trophyCache || {})[v.id] = v;
       else if (v && v.none && v.id && cachedTrophies(v.id)) v = cachedTrophies(v.id);
       /* only the focused game's are shown (a prefetched one waits in the cache) */
