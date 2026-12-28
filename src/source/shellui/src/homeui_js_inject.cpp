@@ -20,6 +20,7 @@ later version. See LICENSE and NOTICE.  */
 #include "zt_log.hpp"
 #include "zt_stats.hpp"
 #include "zt_playtime.hpp"
+#include "zt_playtime_history.hpp"
 #include "zt_game_fps.hpp"
 #include "theme_default_js.hpp"
 #include "theme_web.hpp"
@@ -2892,6 +2893,7 @@ std::string library_row_snapshot(int user) {
   return user >= 0 && user == g_home_trophy_user ? g_home_row_games : std::string();
 }
 bool g_watch_trophy_game = false;
+bool g_watch_playtime = false;
 int g_trophy_app = -1, g_observed_trophy_app = -1;
 std::string g_trophy_game;
 struct TrophyRefresh {
@@ -3098,7 +3100,7 @@ bool library_row_ids_valid(const std::string &ids) {
 
 void watch_trophy_game() {
   std::lock_guard<std::mutex> lock(g_name_lock);
-  if (!g_watch_trophy_game || g_home_trophy_user < 0 ||
+  if ((!g_watch_trophy_game && !g_watch_playtime) || g_home_trophy_user < 0 ||
       !sceSystemServiceGetAppIdOfRunningBigApp || !sceSystemServiceGetAppTitleId)
     return;
   const int app = std::max(-1, sceSystemServiceGetAppIdOfRunningBigApp());
@@ -3111,21 +3113,30 @@ void watch_trophy_game() {
   if (!g_trophy_game.empty()) {
     if (app != previous_observation)
       return;
-    const std::string key = "trophies-" + std::to_string(g_home_trophy_user) + "-" + g_trophy_game;
-    const unsigned revision = ++g_trophy_revision;
-    g_trophy_refreshes[key].revision = revision;
-    if (!g_hub_trophy_req.empty())
-      g_hub_trophy_req += ',';
-    g_hub_trophy_req += g_trophy_game + '@' + std::to_string(revision);
-    zt_log("js: trophies refresh after closing %s", g_trophy_game.c_str());
+#if defined(ZHITHEMES) && ZHITHEMES
+    if (g_watch_playtime) zt_playtime_history_closed(g_home_trophy_user, g_trophy_game);
+#endif
+    if (g_watch_trophy_game) {
+      const std::string key = "trophies-" + std::to_string(g_home_trophy_user) + "-" + g_trophy_game;
+      const unsigned revision = ++g_trophy_revision;
+      g_trophy_refreshes[key].revision = revision;
+      if (!g_hub_trophy_req.empty())
+        g_hub_trophy_req += ',';
+      g_hub_trophy_req += g_trophy_game + '@' + std::to_string(revision);
+      zt_log("js: trophies refresh after closing %s", g_trophy_game.c_str());
+    }
     g_trophy_game.clear();
   }
   char title[256] = {};
   if (app >= 0 && sceSystemServiceGetAppTitleId(app, title) != 0)
     return; /* app metadata may still be loading */
   g_trophy_app = app;
-  if ((strncmp(title, "PPSA", 4) == 0 || strncmp(title, "CUSA", 4) == 0) && title_id(title))
+  if ((strncmp(title, "PPSA", 4) == 0 || strncmp(title, "CUSA", 4) == 0) && title_id(title)) {
     g_trophy_game = title;
+#if defined(ZHITHEMES) && ZHITHEMES
+    if (g_watch_playtime) zt_playtime_history_started(g_home_trophy_user, g_trophy_game);
+#endif
+  }
 }
 
 /* "titleName" of a param.json: the one of "defaultLanguage" (the first one
@@ -3435,6 +3446,7 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
     g_sent_name.clear(); /* the new Home context has no name yet */
     g_sent_data.clear();
     g_watch_trophy_game = false;
+    g_watch_playtime = false;
     g_home_row_games.clear();
     if (user != g_home_trophy_user) {
       g_home_trophy_user = user;
@@ -3443,7 +3455,8 @@ void RunScript_Hook(MonoObject *self, MonoObject *bundle) {
       g_trophy_game.clear();
       g_trophy_refreshes.clear();
       for (auto it = g_hub_data.begin(); it != g_hub_data.end();) {
-        if (it->first.rfind("trophies-", 0) == 0 || it->first == "trophies")
+        if (it->first.rfind("trophies-", 0) == 0 || it->first == "trophies" ||
+            it->first.rfind("playtime-", 0) == 0)
           it = g_hub_data.erase(it);
         else
           ++it;
@@ -3876,6 +3889,31 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
             return; /* stock hub props can still contain the old progress */
           }
         }
+#if defined(ZHITHEMES) && ZHITHEMES
+        if (key.rfind("playtime-", 0) == 0) {
+          const std::string prefix = "playtime-" + std::to_string(g_home_trophy_user) + "-";
+          if (g_home_trophy_user < 0 || key.rfind(prefix,0) != 0 ||
+              key.size() != prefix.size()+9) return;
+          const std::string id = key.substr(prefix.size());
+          if (!ZtPlaytimeHistory::valid_title(id)) return;
+          const std::string value = text.substr(sp+1);
+          // The exact compact JSON emitted by noteHubPlayTime; reject other fields.
+          const std::string head = "{\"id\":\"" + id + "\",\"seconds\":";
+          if (value.rfind(head,0) != 0 || value.size() <= head.size()+1 ||
+              value.size() > head.size()+10 || value.back() != '}') return;
+          int64_t raw = 0;
+          for (size_t i=head.size(); i+1<value.size(); ++i) {
+            if (value[i] < '0' || value[i] > '9') return;
+            raw = raw*10 + value[i]-'0';
+          }
+          if (raw > ZtPlaytimeHistory::limit) return;
+          g_watch_playtime = true;
+          const int64_t total = zt_playtime_history_observe(g_home_trophy_user,id,raw);
+          if (total >= 0)
+            g_hub_data[key] = head + std::to_string(total) + "}";
+          return;
+        }
+#endif
         g_hub_data[key] = text.substr(sp + 1);
       }
       return;
@@ -4070,8 +4108,9 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
     }
 #if defined(ZHITHEMES) && ZHITHEMES
     /* Read cached local statistics only; database I/O is on the worker. */
-    if (text.rfind("THEME-PLAYTIME ", 0) == 0) {
-      const std::string id = text.substr(15);
+    const bool history_only = text.rfind("THEME-PLAYTIME-HISTORY ", 0) == 0;
+    if (history_only || text.rfind("THEME-PLAYTIME ", 0) == 0) {
+      const std::string id = text.substr(history_only ? 23 : 15);
       if (id.size() != 9 || !zt_playtime_title(id.c_str())) return;
       MonoObject *executor = home_executor_here();
       if (!executor || !g_eval_script) return;
@@ -4079,8 +4118,9 @@ void ConsoleLog_Hook(MonoString *msg, int level, void *error, void *userarg) {
       {
         std::lock_guard<std::mutex> guard(g_name_lock);
         if (user != g_home_trophy_user) user = -1;
+        if (user >= 0) g_watch_playtime = true;
       }
-      const int64_t seconds = zt_playtime_get(user, id.c_str());
+      const int64_t seconds = history_only ? zt_playtime_history_get(user,id) : zt_playtime_get(user, id.c_str());
       const std::string src = "globalThis.__ztPlaytime && globalThis.__ztPlaytime('" +
                               id + "'," + std::to_string(seconds) + "," + std::to_string(user) + ");";
       MonoDomain *domain = mono_domain_get();

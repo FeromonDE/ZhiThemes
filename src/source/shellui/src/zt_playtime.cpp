@@ -3,6 +3,7 @@
 #include "zt_playtime.hpp"
 #if defined(ZHITHEMES) && ZHITHEMES
 #include "zt_log.hpp"
+#include "zt_playtime_history.hpp"
 #endif
 #include <sqlite3.h>
 #include <chrono>
@@ -159,6 +160,12 @@ std::map<std::string, int64_t> cache;
 }
 
 int64_t zt_playtime_get(int user, const char *id) {
+#if defined(ZHITHEMES) && ZHITHEMES
+  if (user >= 0 && zt_playtime_title(id)) {
+    const int64_t stored = zt_playtime_history_get(user,id);
+    if (stored >= 0) return stored;
+  }
+#endif
   std::lock_guard<std::mutex> guard(lock);
   if (active_user != user) {
     active_user = user;
@@ -173,6 +180,9 @@ int64_t zt_playtime_get(int user, const char *id) {
 }
 
 void zt_playtime_tick() {
+#if defined(ZHITHEMES) && ZHITHEMES
+  zt_playtime_history_tick();
+#endif
   int user;
   uint64_t generation;
   {

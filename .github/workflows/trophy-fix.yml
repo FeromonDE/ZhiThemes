@@ -1,6 +1,8 @@
-name: ZhiThemes 490 (remove playtime diagnostic logging)
+name: ZhiThemes 491 (persistent playtime history)
 on:
   workflow_dispatch:
+  push:
+    branches: [build/zhithemes-491]
 permissions:
   contents: read
 jobs:
@@ -41,6 +43,14 @@ jobs:
           node theme/test_playtime.js
           clang++-18 -std=c++11 -DZT_PLAYTIME_TEST=1 -Isrc/source/shellui/include theme/test_playtime.cpp src/source/shellui/src/zt_playtime.cpp -lsqlite3 -pthread -o "$RUNNER_TEMP/test_playtime"
           "$RUNNER_TEMP/test_playtime"
+          clang++-18 -std=c++11 -Wall -Wextra -Werror -Isrc/source/shellui/include theme/test_playtime_history.cpp src/source/shellui/src/zt_playtime_history.cpp -o "$RUNNER_TEMP/test_playtime_history"
+          "$RUNNER_TEMP/test_playtime_history"
+          history_dir=$(mktemp -d)
+          clang++-18 -std=c++11 -Wall -Wextra -Werror -DZHITHEMES=1 "-DZT_TEST_ROOT=\"$history_dir\"" -Isrc/source/shellui/include theme/test_playtime_history_file.cpp src/source/shellui/src/zt_playtime_history.cpp -pthread -o "$RUNNER_TEMP/test_playtime_history_file"
+          for phase in first second third; do "$RUNNER_TEMP/test_playtime_history_file" "$phase"; done
+          printf 'intentionally damaged\n' > "$history_dir/playtime.tsv"
+          "$RUNNER_TEMP/test_playtime_history_file" corrupt
+          rm -rf "$history_dir"
           node theme/test_trophy_screen.js
           node theme/test_reflection.js
           node theme/test_library_layout.js
@@ -85,9 +95,60 @@ jobs:
           sha256sum release/ZhiThemes.elf > release/ZhiThemes.elf.sha256
       - uses: actions/upload-artifact@v4
         with:
-          name: ZhiThemes-build490
+          name: ZhiThemes-build491
           path: |
             release/ZhiThemes.elf
             release/ZhiThemes.elf.sha256
           retention-days: 30
           if-no-files-found: error
+
+  publish:
+    needs: elf
+    if: github.event_name == 'push' && github.ref == 'refs/heads/build/zhithemes-491'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: payload-catalog
+          path: catalog
+      - uses: actions/download-artifact@v4
+        with:
+          name: ZhiThemes-build491
+          path: ${{ runner.temp }}/zhithemes491
+      - name: Publish verified 491 to catalog
+        run: |
+          cd catalog
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, shutil
+          artifact = pathlib.Path(os.environ['RUNNER_TEMP'])/'zhithemes491'
+          elf = artifact/'ZhiThemes.elf'
+          digest = hashlib.sha256(elf.read_bytes()).hexdigest()
+          assert digest == (artifact/'ZhiThemes.elf.sha256').read_text().split()[0]
+          path = pathlib.Path('payloads.json')
+          data = json.loads(path.read_text())
+          entry = next(x for x in data['payloads'] if x['id'] == 'zhithemes')
+          assert entry['version'] == '0.1.1-alpha.490', entry
+          dst = pathlib.Path('releases/491/ZhiThemes.elf')
+          assert not dst.exists()
+          dst.parent.mkdir(parents=True, exist_ok=True)
+          shutil.copyfile(elf, dst)
+          assert hashlib.sha256(dst.read_bytes()).hexdigest() == digest
+          sha = os.environ['GITHUB_SHA']
+          entry.update(version='0.1.1-alpha.491',
+                       url='https://raw.githubusercontent.com/FeromonDE/ZhiThemes/payload-catalog/releases/491/ZhiThemes.elf',
+                       description='Custom themes for PS5 Home. Build 491 saves per-profile playtime history across game reinstalls and updates after confirmed game closure. Console validation pending.',
+                       last_update='2026-12-28', checksum=digest,
+                       details_url=f'https://raw.githubusercontent.com/FeromonDE/ZhiThemes/{sha}/README.md',
+                       source=f'https://github.com/FeromonDE/ZhiThemes/tree/{sha}')
+          path.write_text(json.dumps(data, ensure_ascii=False, indent=2)+'\n')
+          print('Verified catalog ELF SHA-256:',digest)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add payloads.json
+          git add -f releases/491/ZhiThemes.elf
+          git commit -m "Publish ZhiThemes 491: persistent playtime history"
+          git push origin HEAD:payload-catalog

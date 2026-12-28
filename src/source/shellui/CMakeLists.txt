@@ -118,6 +118,7 @@ if(ZT_SLIM_MODULE)
 		${D_SRC}/zt_sysicons.cpp
 		${D_SRC}/zt_stats.cpp
 		${D_SRC}/zt_playtime.cpp
+		${D_SRC}/zt_playtime_history.cpp
 		${D_SRC}/zt_game_fps.cpp
 		${D_SRC}/zt_storage.cpp
 		${D_SRC}/zt_theme_json.cpp

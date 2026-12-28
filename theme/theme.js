@@ -6831,7 +6831,7 @@
         if (playTimeTitle() !== id) return;
         try {
           console.log('THEME-ASK');
-          if (uiPlayTimeSeconds(id) < 0) console.log('THEME-PLAYTIME ' + id);
+          console.log((uiPlayTimeSeconds(id) < 0 ? 'THEME-PLAYTIME ' : 'THEME-PLAYTIME-HISTORY ') + id);
         } catch (e) {}
       }
       ask();
@@ -6841,8 +6841,9 @@
     if (!id) return null;
     var sample = T.playTimeSample;
     var seconds = uiPlayTimeSeconds(id);
-    if (seconds < 60 && sample && sample.id === id && sample.user === T.trophyUser &&
-        (seconds < 0 || sample.seconds >= 60)) seconds = sample.seconds;
+    if (sample && sample.id === id && sample.user === T.trophyUser &&
+        (T.lastUid == null || String(T.lastUid) === String(T.trophyUser)))
+      seconds = Math.max(seconds, sample.seconds);
     seconds = playTimeCardValue(id, seconds);
     if (seconds === null) return null;
     var px = fontSize(THEME.playTimeFontSize || 24) || 24, pad = Math.round(px * 0.6);
