@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/107c1bfb9130016a754a903189cef7f9374ce307/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/b9334f07ebfc3407c081a8da95ddb2e639c4e03b/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -249,6 +249,21 @@
       "checksum": "47cf8484f77727f8f9038738007c5a247e866acfed0509d1a8cb48c9ac930df2",
       "details_url": "https://github.com/clarexfather/savemysaves-ps5/releases/tag/v1.2.9",
       "icon_key": "save-my-saves"
+    },
+    {
+      "id": "ps5-download-manager",
+      "name": "PS5 Download Manager",
+      "filename": "PS5-Download-Manager.elf",
+      "description": "Multi-connection HTTP and BitTorrent download manager with a web UI, file management, archive extraction and PKG installation. See upstream notes for firmware compatibility.",
+      "category": "Utilities & Tools",
+      "author": "jpemendonca",
+      "source": "https://github.com/jpemendonca/PS5-Download-Manager",
+      "version": "v2.2.0",
+      "last_update": "2026-12-27",
+      "url": "https://github.com/jpemendonca/PS5-Download-Manager/releases/download/v2.2.0/PS5-Download-Manager.elf",
+      "checksum": "4dcbf2bd09dd98bd311257a4a489e5321e7b830b784912cd3fba7cd9bc5d25ff",
+      "details_url": "https://github.com/jpemendonca/PS5-Download-Manager/releases/tag/v2.2.0",
+      "icon_key": "ps5-download-manager"
     }
   ]
 }
