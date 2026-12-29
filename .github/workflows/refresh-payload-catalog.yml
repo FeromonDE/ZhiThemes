@@ -53,8 +53,12 @@ jobs:
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
               "pbz-fg": ("newHeath/pbz-fg", "pbz-fg-{tag}.elf"),
               "save-my-saves": ("clarexfather/savemysaves-ps5", "Save-My-Saves.elf"),
+              "ps5-download-manager": ("jpemendonca/PS5-Download-Manager", "PS5-Download-Manager.elf"),
           }
           new_rows = {
+              "ps5-download-manager": dict(name="PS5 Download Manager", filename="PS5-Download-Manager.elf",
+                  description="Multi-connection HTTP and BitTorrent download manager with a web UI, file management, archive extraction and PKG installation. See upstream notes for firmware compatibility.",
+                  category="Utilities & Tools", author="jpemendonca", source="https://github.com/jpemendonca/PS5-Download-Manager", icon_key="ps5-download-manager"),
               "save-my-saves": dict(name="Save My Saves", filename="Save-My-Saves.elf",
                   description="Bidirectional cloud save synchronization for PS5 and PS4 games with Google Drive, automatic backup, profile separation and confirmed restores. See upstream notes for firmware compatibility.",
                   category="Utilities & Tools", author="clarexfather", source="https://github.com/clarexfather/savemysaves-ps5", icon_key="save-my-saves"),
