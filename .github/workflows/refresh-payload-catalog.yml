@@ -228,7 +228,10 @@ jobs:
                               updated["description"] = "Official KStuff-NG for PS5 14.xx. Replaces retired mja00 Evergreen. See upstream release notes for supported firmware and testing."
                   if identity == "kstuff-ng-p2k":
                       notes = release.get("body") or ""
-                      match = re.search(r"\b(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)\b", notes)
+                      # Read the explicitly declared firmware support, not a feature-specific range.
+                      match = re.search(r"\b(?:supporting|supports?|support\s+for)\s+(?:PS5\s+)?(?:FW|firmware)\s+(\d+\.\d+)\s*(?:through|to|[-–—])\s*(\d+\.\d+)\b", notes, re.I)
+                      if not match:
+                          match = re.search(r"\bunified\s+(?:(?:PS5\s+)?(?:FW|firmware)\s+)?(\d+\.\d+)\s*(?:through|to|[-–—])\s*(\d+\.\d+)\b", notes, re.I)
                       if match and "unified" in notes.lower():
                           updated.update(min_fw=match[1], max_fw=match[2], description=f"Unified KStuff-NG P2K build for PS5 firmware {match[1]}–{match[2]}, with startup optimizations and stability fixes. See upstream notes for testing status.")
                       elif tag != row.get("version"):
