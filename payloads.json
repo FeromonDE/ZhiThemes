@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/b9334f07ebfc3407c081a8da95ddb2e639c4e03b/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/00d90952de95d2f744a567b6908a5d60338cf550/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -99,16 +99,16 @@
       "name": "KStuff-NG P2K",
       "filename": "kstuff-ng-p2k.elf",
       "url": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/download/v1.06-p2k.3/kstuff-ng-p2k-1.06.3.elf",
-      "description": "Unified KStuff-NG P2K build for PS5 firmware 14.20–14.42, with startup optimizations and stability fixes. See upstream notes for testing status.",
+      "description": "Unified KStuff-NG P2K build for PS5 firmware 1.00–14.42, with startup optimizations and stability fixes. See upstream notes for testing status.",
       "version": "v1.06-p2k.3",
       "last_update": "2026-12-29",
       "category": "System & Jailbreak",
       "checksum": "1d159290460f1701d7f35a5871ed5e28db05f7d7f0705471a773aa7a2da05a3d",
       "author": "Pharaoh2k",
-      "icon_key": "kstuff-ng",
+      "icon_key": "kstuff-ng-p2k",
       "details_url": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases/tag/v1.06-p2k.3",
       "source": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases",
-      "min_fw": "14.20",
+      "min_fw": "1.00",
       "max_fw": "14.42"
     },
     {
