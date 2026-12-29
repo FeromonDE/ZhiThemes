@@ -213,11 +213,11 @@
       "author": "HSgod",
       "source": "https://github.com/HSgod/Prism5",
       "id": "prism5",
-      "version": "v0.2.0-alpha.5783246",
+      "version": "v0.2.0-alpha.8368aac",
       "last_update": "2026-12-29",
-      "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0-alpha.5783246/prism5-5783246.elf",
-      "checksum": "8b0f7252ce305fbccd4d6d0770df6bfa40da3facc721333864b89946c7376ab5",
-      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0-alpha.5783246",
+      "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0-alpha.8368aac/prism5-8368aac.elf",
+      "checksum": "cb4b9019a5bf17f40fc4bc97da8d3923baf65d9cebd7327de31fe4be4336585c",
+      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0-alpha.8368aac",
       "icon_key": "prism5"
     },
     {
@@ -228,11 +228,11 @@
       "author": "newHeath",
       "source": "https://github.com/newHeath/pbz-fg",
       "id": "pbz-fg",
-      "version": "v0.4.2",
-      "last_update": "2026-12-27",
-      "url": "https://github.com/newHeath/pbz-fg/releases/download/v0.4.2/pbz-fg-v0.4.2.elf",
-      "checksum": "ad46cd5a9549d6e84332044fa09e07e1994f08feb0553ba47386314de8b4a68e",
-      "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.2",
+      "version": "v0.4.3-beta1",
+      "last_update": "2026-12-29",
+      "url": "https://github.com/newHeath/pbz-fg/releases/download/v0.4.3-beta1/pbz-fg-v0.4.3-beta1.elf",
+      "checksum": "feec155a50ed13b77e9c0255b3d64d5b769a40e2abc7748d037e9aedd88dbdce",
+      "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.3-beta1",
       "icon_key": "pbz-fg"
     },
     {
