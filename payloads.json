@@ -213,11 +213,11 @@
       "author": "HSgod",
       "source": "https://github.com/HSgod/Prism5",
       "id": "prism5",
-      "version": "v0.2.0",
-      "last_update": "2026-12-24",
-      "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0/prism5-a7c0ed9.elf",
-      "checksum": "57e144ab89124818dee6dfe464cb83147a40e1c28db1d328ed22e8e7e73d0f19",
-      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0",
+      "version": "v0.2.0-alpha.5783246",
+      "last_update": "2026-12-29",
+      "url": "https://github.com/HSgod/Prism5/releases/download/v0.2.0-alpha.5783246/prism5-5783246.elf",
+      "checksum": "8b0f7252ce305fbccd4d6d0770df6bfa40da3facc721333864b89946c7376ab5",
+      "details_url": "https://github.com/HSgod/Prism5/releases/tag/v0.2.0-alpha.5783246",
       "icon_key": "prism5"
     },
     {
