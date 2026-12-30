@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/dfceb7a7b516bc31ca9f19764defdca997edade2/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/4fd16e8b3b4337e20e2eac1b8a535c29fa8496cf/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -110,21 +110,6 @@
       "source": "https://github.com/Pharaoh2k/kstuff-ng-p2k/releases",
       "min_fw": "1.00",
       "max_fw": "14.42"
-    },
-    {
-      "name": "ftpsrv NG (PS5)",
-      "filename": "ftpsrv-ps5.elf",
-      "description": "PS5 FTP server by drakmor. See release notes for supported firmware.",
-      "category": "Utilities & Tools",
-      "author": "drakmor",
-      "source": "https://github.com/drakmor/ftpsrv",
-      "id": "ftpsrv-ng",
-      "version": "1.16.2-ng",
-      "last_update": "2026-12-24",
-      "url": "https://github.com/drakmor/ftpsrv/releases/download/1.16.2-ng/ftpsrv-ps5.elf",
-      "checksum": "284783dbf014235c44904ed83a2900398576191ce49dc2ccdc258d802a35a673",
-      "details_url": "https://github.com/drakmor/ftpsrv/releases/tag/1.16.2-ng",
-      "icon_key": "ftpsrv-ng"
     },
     {
       "name": "ShadowMountPlus",
