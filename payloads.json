@@ -198,11 +198,11 @@
       "author": "newHeath",
       "source": "https://github.com/newHeath/pbz-fg",
       "id": "pbz-fg",
-      "version": "v0.4.3-beta3",
+      "version": "v0.4.3",
       "last_update": "2026-12-30",
-      "url": "https://github.com/newHeath/pbz-fg/releases/download/v0.4.3-beta3/pbz-fg-v0.4.3-beta3.elf",
-      "checksum": "9fd7feb195b423e2e377fc0e1d5d03115b31f5bd3da1f7dc2b14f8da7df7a518",
-      "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.3-beta3",
+      "url": "https://github.com/newHeath/pbz-fg/releases/download/v0.4.3/pbz-fg-v0.4.3.elf",
+      "checksum": "40de52337b11b109c8469f0e1dd82028498c4a4d27a7837d3d2fdf658f143a05",
+      "details_url": "https://github.com/newHeath/pbz-fg/releases/tag/v0.4.3",
       "icon_key": "pbz-fg"
     },
     {
