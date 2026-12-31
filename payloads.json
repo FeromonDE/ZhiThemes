@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/4ee64c5b7181b0329e315f204601e4bb0cfa13f2/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/dc088065c2df19287db1980452e52591ea052e4d/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -249,6 +249,21 @@
       "checksum": "a7d726767f8e275ae1dc55cf60c3df6b89549b76b70594fe3b62cf9f2da77768",
       "details_url": "https://github.com/abasow/onix-hub/releases/tag/v18",
       "icon_key": "onix-hub"
+    },
+    {
+      "id": "ps5-trophy-manager",
+      "name": "PS5 Trophy Manager",
+      "filename": "ps5_trophy_server.elf",
+      "description": "PS4 and PS5 trophy management with a web panel, progress display, offline trophy-state editing, backup and restore. Upstream tested on FW 14.42; modifying trophies may risk an account or console ban.",
+      "category": "Utilities & Tools",
+      "author": "tmghd272",
+      "source": "https://github.com/tmghd272/PS5-Trophy-Manager",
+      "version": "TrophyManager",
+      "last_update": "2026-12-30",
+      "url": "https://github.com/tmghd272/PS5-Trophy-Manager/releases/download/TrophyManager/ps5_trophy_server.elf",
+      "checksum": "f5616fb36f543798716c299125605ca1ec9ed0f481a1b041875ff837f64d3b68",
+      "details_url": "https://github.com/tmghd272/PS5-Trophy-Manager/releases/tag/TrophyManager",
+      "icon_key": "ps5-trophy-manager"
     }
   ]
 }
