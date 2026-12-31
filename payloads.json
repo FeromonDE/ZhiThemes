@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/4fd16e8b3b4337e20e2eac1b8a535c29fa8496cf/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/4ee64c5b7181b0329e315f204601e4bb0cfa13f2/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -234,6 +234,21 @@
       "checksum": "4dcbf2bd09dd98bd311257a4a489e5321e7b830b784912cd3fba7cd9bc5d25ff",
       "details_url": "https://github.com/jpemendonca/PS5-Download-Manager/releases/tag/v2.2.0",
       "icon_key": "ps5-download-manager"
+    },
+    {
+      "id": "onix-hub",
+      "name": "Onix Hub",
+      "filename": "onix-hub.elf",
+      "description": "PS5 image and PKG management tool with a console and web UI, file manager, archive extraction, image conversion and patch management. See upstream notes for firmware compatibility.",
+      "category": "Utilities & Tools",
+      "author": "abasow",
+      "source": "https://github.com/abasow/onix-hub",
+      "version": "v18",
+      "last_update": "2026-12-02",
+      "url": "https://github.com/abasow/onix-hub/releases/download/v18/onix-hub.elf",
+      "checksum": "a7d726767f8e275ae1dc55cf60c3df6b89549b76b70594fe3b62cf9f2da77768",
+      "details_url": "https://github.com/abasow/onix-hub/releases/tag/v18",
+      "icon_key": "onix-hub"
     }
   ]
 }
