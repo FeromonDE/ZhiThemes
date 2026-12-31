@@ -54,8 +54,12 @@ jobs:
               "save-my-saves": ("clarexfather/savemysaves-ps5", "Save-My-Saves.elf"),
               "ps5-download-manager": ("jpemendonca/PS5-Download-Manager", "PS5-Download-Manager.elf"),
               "onix-hub": ("abasow/onix-hub", "onix-hub.elf"),
+              "ps5-trophy-manager": ("tmghd272/PS5-Trophy-Manager", "ps5_trophy_server.elf"),
           }
           new_rows = {
+              "ps5-trophy-manager": dict(name="PS5 Trophy Manager", filename="ps5_trophy_server.elf",
+                  description="PS4 and PS5 trophy management with a web panel, progress display, offline trophy-state editing, backup and restore. Upstream tested on FW 14.42; modifying trophies may risk an account or console ban.",
+                  category="Utilities & Tools", author="tmghd272", source="https://github.com/tmghd272/PS5-Trophy-Manager", icon_key="ps5-trophy-manager"),
               "onix-hub": dict(name="Onix Hub", filename="onix-hub.elf",
                   description="PS5 image and PKG management tool with a console and web UI, file manager, archive extraction, image conversion and patch management. See upstream notes for firmware compatibility.",
                   category="Utilities & Tools", author="abasow", source="https://github.com/abasow/onix-hub", icon_key="onix-hub"),
@@ -172,6 +176,9 @@ jobs:
                   tag = release["tag_name"]
                   filename = asset["name"]
                   date = release["published_at"][:10]
+                  if identity == "ps5-trophy-manager":
+                      # This upstream can replace the ELF under a fixed release tag.
+                      date = max(release["published_at"], asset.get("updated_at") or "")[:10]
                   previous_tag = row.get("version")
                   old = next((r for r in published if r["tag_name"] == previous_tag), None)
                   if old and release["published_at"] < old["published_at"]:
