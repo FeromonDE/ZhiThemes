@@ -1,6 +1,6 @@
 {
   "name": "FeromonDE",
-  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/dc088065c2df19287db1980452e52591ea052e4d/icons.json",
+  "icons_url": "https://raw.githubusercontent.com/FeromonDE/ZhiThemes/f60d2884a3bc460cdf0f997c6a55c8b7ca9ccd93/icons.json",
   "payloads": [
     {
       "id": "zhithemes",
@@ -78,21 +78,6 @@
       "icon_key": "gtavi-unlockfps",
       "details_url": "https://github.com/HSgod/ViceTuner/releases/tag/v2.4.4",
       "source": "https://github.com/HSgod/ViceTuner"
-    },
-    {
-      "id": "vi-patch",
-      "name": "VI-Patch",
-      "filename": "vi-patch.elf",
-      "url": "https://github.com/ZiZc3/VI-Patch/releases/download/v1.9.5/vi-patch.elf",
-      "description": "GTA VI PS5 runtime patches including FPS, graphics, camera, weather and custom radio. Do not combine with other overlapping FPS patches or VI-Patch XML.",
-      "version": "v1.9.5",
-      "last_update": "2026-12-06",
-      "category": "Game Mods",
-      "checksum": "eb73a9fa21c6a35dd64bcc231e640bb06e7eb2a1233687849e7861ce20f83aa6",
-      "author": "ZiZc3",
-      "icon_key": "vi-patch",
-      "details_url": "https://github.com/ZiZc3/VI-Patch/releases/tag/v1.9.5",
-      "source": "https://github.com/ZiZc3/VI-Patch"
     },
     {
       "id": "kstuff-ng-p2k",
