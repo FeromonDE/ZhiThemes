@@ -180,6 +180,12 @@ jobs:
                       # This upstream can replace the ELF under a fixed release tag.
                       date = max(release["published_at"], asset.get("updated_at") or "")[:10]
                   previous_tag = row.get("version")
+                  if identity == "ps5-trophy-manager":
+                      # Display a calendar version; keep the actual GitHub tag for release ordering.
+                      release_prefix = f"https://github.com/{repo}/releases/tag/"
+                      previous_details = row.get("details_url") or ""
+                      if previous_details.lower().startswith(release_prefix.lower()):
+                          previous_tag = urllib.parse.unquote(previous_details[len(release_prefix):])
                   old = next((r for r in published if r["tag_name"] == previous_tag), None)
                   if old and release["published_at"] < old["published_at"]:
                       continue
@@ -208,7 +214,7 @@ jobs:
                   checksum = digest[7:].lower()
                   if identity == "shadowmountplus" and filename.endswith(".zip"):
                       url, checksum = shadowmount_elf(tag, asset, checksum)
-                  version = tag
+                  version = date.replace("-", ".") if identity == "ps5-trophy-manager" else tag
                   updated = dict(row)
                   updated.update(version=version, last_update=date, url=url,
                                  checksum=checksum, details_url=release["html_url"])
