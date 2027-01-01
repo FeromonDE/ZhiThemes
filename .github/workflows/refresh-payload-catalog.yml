@@ -45,7 +45,6 @@ jobs:
               "kstuff-ng": ("EchoStretch/kstuff-ng", "kstuff.elf"),
               "kstuff-ng-p2k": ("Pharaoh2k/kstuff-ng-p2k", "kstuff-ng-p2k-{p2k_version}.elf"),
               "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
-              "vi-patch": ("ZiZc3/VI-Patch", "vi-patch.elf"),
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
               "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
               "kstuff-ng-14xx": ("EchoStretch/kstuff-ng", "kstuff-14xx.elf"),
