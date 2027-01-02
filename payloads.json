@@ -49,10 +49,10 @@
     },
     {
       "id": "kstuff-ng",
-      "name": "KStuff-NG (1.00–13.60)",
+      "name": "KStuff-NG",
       "filename": "kstuff-ng.elf",
       "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.07/kstuff.elf",
-      "description": "Official classic KStuff-NG for PS5 firmware 1.00–13.60 only. v1.06 classic build not yet console-tested by upstream; see release notes. Do not use on 14.xx.",
+      "description": "Official unified KStuff-NG build for PS5 firmware 1.00–14.42. See upstream release notes for changes and testing status.",
       "version": "v1.07",
       "last_update": "2027-01-02",
       "category": "System & Jailbreak",
@@ -142,23 +142,6 @@
       "checksum": "040af33f27016ddb3806b93dc70aaa7d64ff3d4b1d8e77122a06902c3e5ff157",
       "details_url": "https://github.com/eymenhuda/elnino-autoloader/releases/tag/elnino-v1.0.8",
       "icon_key": "eymenhuda-autoloader"
-    },
-    {
-      "id": "kstuff-ng-14xx",
-      "name": "KStuff-NG (14.xx)",
-      "filename": "kstuff-14xx.elf",
-      "description": "Official KStuff-NG 14.xx build (14.00, 14.10, 14.20, 14.22, 14.23, 14.40, 14.42). Replaces retired mja00 Evergreen. See release notes for testing status.",
-      "category": "System & Jailbreak",
-      "author": "EchoStretch",
-      "source": "https://github.com/EchoStretch/kstuff-ng/releases",
-      "icon_key": "kstuff-ng",
-      "min_fw": "14.00",
-      "max_fw": "14.42",
-      "version": "v1.06",
-      "last_update": "2026-12-26",
-      "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.06/kstuff-14xx.elf",
-      "checksum": "4774ca67f714d2ea2e26b7cd24f59ea949ecf51ecd3545908e84b903046df002",
-      "details_url": "https://github.com/EchoStretch/kstuff-ng/releases/tag/v1.06"
     },
     {
       "name": "Prism5",
