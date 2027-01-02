@@ -47,7 +47,6 @@ jobs:
               "gtavi-unlockfps": ("HSgod/ViceTuner", ("ViceTuner_{tag}.elf", "GTAVI.UnlockFPS_{tag}.elf")),
               "shadowmountplus": ("drakmor/ShadowMountPlus", ("shadowmountplus.elf", "ShadowMountPlus_{tag}.zip")),
               "eymenhuda-autoloader": ("eymenhuda/elnino-autoloader", "eymenhuda-elninoautoloader.elf"),
-              "kstuff-ng-14xx": ("EchoStretch/kstuff-ng", "kstuff-14xx.elf"),
               "prism5": ("HSgod/Prism5", "prism5-{tag}.elf"),
               "pbz-fg": ("newHeath/pbz-fg", "pbz-fg-{tag}.elf"),
               "save-my-saves": ("clarexfather/savemysaves-ps5", "Save-My-Saves.elf"),
@@ -71,9 +70,6 @@ jobs:
               "pbz-fg": dict(name="PBZ-FG (Phantom Blade Zero)", filename="pbz-fg.elf",
                   description="Experimental FGNG frame generation for Phantom Blade Zero PPSA34579. See upstream notes for game-version and firmware compatibility.",
                   category="Game Mods", author="newHeath", source="https://github.com/newHeath/pbz-fg", icon_key="pbz-fg"),
-              "kstuff-ng-14xx": dict(name="KStuff-NG (14.xx)", filename="kstuff-14xx.elf",
-                  description="Official KStuff-NG 14.xx build. Replaces retired mja00 Evergreen; see upstream release notes for supported firmware and testing.",
-                  category="System & Jailbreak", author="EchoStretch", source="https://github.com/EchoStretch/kstuff-ng/releases", icon_key="kstuff-ng", min_fw="14.00", max_fw="14.42"),
               "prism5": dict(name="Prism5", filename="prism5.elf",
                   description="Experimental PS5 upscaling and frame-generation payload. See upstream notes for game and firmware compatibility.",
                   category="Game Mods", author="HSgod", source="https://github.com/HSgod/Prism5"),
@@ -219,25 +215,18 @@ jobs:
                                  checksum=checksum, details_url=release["html_url"])
                   if identity == "gtavi-unlockfps" and filename.startswith("ViceTuner_"):
                       updated.update(name="ViceTuner", source="https://github.com/" + repo, description="GTA VI live runtime tuner for PS5 and PS5 Pro: FPS unlocking, frame generation, VRR, graphics and camera tuning.")
-                  if identity in ("kstuff-ng", "kstuff-ng-14xx"):
+                  if identity == "kstuff-ng":
+                      updated["name"] = "KStuff-NG"
                       notes = release.get("body") or ""
-                      match = re.search(r"firmware\s+(\d+\.\d+)\s*[-–—]\s*(\d+\.\d+)", notes, re.I)
+                      match = re.search(r"\b(?:supports?|supporting)\s+(?:PS5\s+)?(?:firmware|FW)\s+(\d+\.\d+)\s*(?:through|to|[-–—])\s*(\d+\.\d+)\b", notes, re.I)
                       split = any(a.get("name") == "kstuff-14xx.elf" and a.get("state") == "uploaded"
                                   for a in release.get("assets", []))
-                      if identity == "kstuff-ng" and split:
-                          updated.update(name="KStuff-NG (1.00–13.60)", min_fw="1.00", max_fw="13.60")
-                          if tag == "v1.06":
-                              updated["description"] = "Official classic KStuff-NG for PS5 firmware 1.00–13.60 only. v1.06 classic build not yet console-tested by upstream; see release notes. Do not use on 14.xx."
-                          else:
-                              updated["description"] = "Official classic KStuff-NG for PS5 firmware 1.00–13.60 only. See upstream release notes for testing. Do not use on 14.xx."
-                      elif identity == "kstuff-ng" and match:
+                      if split:
+                          updated.update(min_fw="1.00", max_fw="13.60")
+                          updated["description"] = "Official classic KStuff-NG for PS5 firmware 1.00–13.60 only. See upstream release notes for testing. Do not use on 14.xx."
+                      elif match:
                           updated.update(min_fw=match[1], max_fw=match[2])
-                      elif identity == "kstuff-ng-14xx":
-                          updated.update(name="KStuff-NG (14.xx)", min_fw="14.00")
-                          if match:
-                              updated["max_fw"] = match[2]
-                          if tag != row.get("version"):
-                              updated["description"] = "Official KStuff-NG for PS5 14.xx. Replaces retired mja00 Evergreen. See upstream release notes for supported firmware and testing."
+                          updated["description"] = f"Official unified KStuff-NG build for PS5 firmware {match[1]}–{match[2]}. See upstream release notes for changes and testing status."
                   if identity == "kstuff-ng-p2k":
                       notes = release.get("body") or ""
                       # Read the explicitly declared firmware support, not a feature-specific range.
